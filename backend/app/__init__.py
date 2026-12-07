@@ -1,0 +1,55 @@
+import os
+
+from flask import Flask
+
+from .api import api_bp
+from .api.admin import admin_bp
+from .api.auth import auth_bp
+from .api.profile import profile_bp
+from .api.sandbox import sandbox_bp
+from .api.scenarios import scenarios_bp
+from .cli import register_cli
+from .config import Config
+from .errors import register_error_handlers
+from .extensions import cors, db, jwt, sock
+from .jwt_callbacks import register_jwt_callbacks
+from .services.janitor import start_janitor
+from .ws.terminal import register_terminal_routes
+
+
+def create_app(config_class=Config) -> Flask:
+    app = Flask(__name__, instance_relative_config=True)
+    app.config.from_object(config_class)
+    app.json.ensure_ascii = False
+
+    os.makedirs(app.instance_path, exist_ok=True)
+
+    db.init_app(app)
+    jwt.init_app(app)
+    cors.init_app(
+        app,
+        resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}},
+        supports_credentials=True,
+    )
+    sock.init_app(app)
+
+    register_jwt_callbacks(jwt)
+    register_error_handlers(app)
+    register_cli(app)
+    register_terminal_routes(sock)
+
+    app.register_blueprint(api_bp, url_prefix="/api")
+    app.register_blueprint(auth_bp, url_prefix="/api/auth")
+    app.register_blueprint(scenarios_bp, url_prefix="/api")
+    app.register_blueprint(sandbox_bp, url_prefix="/api")
+    app.register_blueprint(profile_bp, url_prefix="/api")
+    app.register_blueprint(admin_bp, url_prefix="/api/admin")
+
+    # Для MVP схема создаётся автоматически. На следующем этапе — Alembic.
+    if app.config.get("AUTO_CREATE_DB"):
+        with app.app_context():
+            db.create_all()
+
+    start_janitor(app)
+
+    return app

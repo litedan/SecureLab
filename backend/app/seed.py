@@ -1,0 +1,145 @@
+"""Базовый учебный контент, который создаётся командой `flask init-db`."""
+
+from .extensions import db
+from .models import Scenario
+
+PORT_SCAN_DESCRIPTION = """Учебный узел `target` доступен из вашей песочницы по внутренней сети.
+На нём запущены несколько сетевых сервисов.
+
+1. Запустите песочницу — терминал откроется прямо в браузере.
+2. Просканируйте TCP-порты узла `target`. Например:
+   nmap -sT target
+3. Определите все открытые TCP-порты.
+4. Запишите их номера в файл `/home/student/answer.txt` через пробел или запятую,
+   заменив подсказки на найденные порты:
+   echo "ПОРТ1 ПОРТ2 ПОРТ3" > /home/student/answer.txt
+5. Нажмите «Проверить задание». Проверочный bash-скрипт запустится внутри
+   контейнера и сравнит ваш ответ с реально открытыми портами.
+
+Подсказка: порт считается открытым, если nmap показывает состояние `open`."""
+
+HTTP_HEADERS_DESCRIPTION = """Веб-сервис на узле `target:8080` добавляет к ответам
+служебный HTTP-заголовок. Ваша задача — найти его значение.
+
+1. Запустите песочницу и откройте терминал.
+2. Запросите только заголовки ответа:
+   curl -I http://target:8080
+3. Найдите заголовок `X-SecureLab-Lesson` и скопируйте его значение
+   (строку после двоеточия).
+4. Запишите значение в файл:
+   echo "ЗНАЧЕНИЕ" > /home/student/http_headers.txt
+5. Нажмите «Проверить задание».
+
+Подсказка: значение начинается с `SL-` и не содержит имени заголовка."""
+
+HIDDEN_PATH_DESCRIPTION = """Веб-сервис `target:8080` содержит файл `robots.txt`,
+в котором перечислены служебные пути. Один из них скрыт от индексации,
+но доступен напрямую.
+
+1. Запустите песочницу и откройте терминал.
+2. Получите `robots.txt`:
+   curl http://target:8080/robots.txt
+3. Найдите путь, закрытый директивой `Disallow`, и запросите его через curl.
+4. В ответе будет строка с флагом. Запишите флаг в файл:
+   echo "ФЛАГ" > /home/student/hidden_path.txt
+5. Нажмите «Проверить задание».
+
+Подсказка: флаг имеет вид `SL{...}`; записывать нужно только его."""
+
+SERVICE_BANNERS_DESCRIPTION = """На узле `target` работают SSH- и MySQL-подобные
+сервисы, которые при подключении сообщают свои баннеры с версиями.
+
+1. Запустите песочницу и откройте терминал.
+2. Получите баннер SSH (порт 2222):
+   nc target 2222
+3. Получите баннер MySQL (порт 3306):
+   nc target 3306
+4. Определите названия программ и их версии.
+5. Запишите обе версии в файл `/home/student/banners.txt`, например:
+   echo "OpenSSH_X.Y MySQL_Z.W" > /home/student/banners.txt
+6. Нажмите «Проверить задание».
+
+Подсказка: достаточно указать `OpenSSH_<версия>` и `MySQL <версия>`.
+Можно также использовать `nmap -sV target`."""
+
+DEMO_SCENARIOS = [
+    {
+        "slug": "port-scan",
+        "title": "Сканирование портов",
+        "summary": (
+            "Найдите открытые TCP-сервисы учебного узла с помощью nmap "
+            "и сохраните результат в файл ответа."
+        ),
+        "description": PORT_SCAN_DESCRIPTION,
+        "difficulty": "Начальный",
+        "category": "Сканирование сети",
+        "estimated_minutes": 10,
+        "points": 100,
+        "target_host": "target",
+        "check_script": "/opt/securelab/checks/port_scan.sh",
+        "order_index": 1,
+    },
+    {
+        "slug": "http-headers",
+        "title": "Анализ HTTP-заголовков",
+        "summary": (
+            "Изучите HTTP-ответ учебного сервера и найдите служебный "
+            "заголовок X-SecureLab-Lesson."
+        ),
+        "description": HTTP_HEADERS_DESCRIPTION,
+        "difficulty": "Начальный",
+        "category": "Веб-безопасность",
+        "estimated_minutes": 10,
+        "points": 100,
+        "target_host": "target",
+        "check_script": "/opt/securelab/checks/http_headers.sh",
+        "order_index": 2,
+    },
+    {
+        "slug": "hidden-path",
+        "title": "Скрытый путь в robots.txt",
+        "summary": (
+            "Проанализируйте robots.txt, найдите закрытый от индексации путь "
+            "и получите учебный флаг."
+        ),
+        "description": HIDDEN_PATH_DESCRIPTION,
+        "difficulty": "Средний",
+        "category": "Веб-безопасность",
+        "estimated_minutes": 15,
+        "points": 120,
+        "target_host": "target",
+        "check_script": "/opt/securelab/checks/hidden_path.sh",
+        "order_index": 3,
+    },
+    {
+        "slug": "service-banners",
+        "title": "Баннеры сетевых сервисов",
+        "summary": (
+            "Определите версии SSH и MySQL по баннерам, которые сервисы "
+            "выдают при подключении."
+        ),
+        "description": SERVICE_BANNERS_DESCRIPTION,
+        "difficulty": "Средний",
+        "category": "Разведка сервисов",
+        "estimated_minutes": 15,
+        "points": 120,
+        "target_host": "target",
+        "check_script": "/opt/securelab/checks/service_banners.sh",
+        "order_index": 4,
+    },
+]
+
+
+def seed_scenarios() -> None:
+    """Идемпотентно добавляет демонстрационные сценарии."""
+    created = 0
+
+    for data in DEMO_SCENARIOS:
+        exists = Scenario.query.filter_by(slug=data["slug"]).first()
+        if exists:
+            continue
+        db.session.add(Scenario(**data))
+        created += 1
+
+    if created:
+        db.session.commit()

@@ -1,0 +1,7 @@
+# Конфигурация оболочки для интерактивного терминала песочницы.
+export PS1='\[\e[32m\]student@securelab\[\e[0m\]:\[\e[36m\]\w\[\e[0m\]\$ '
+export TARGET_HOST="${TARGET_HOST:-target}"
+export TERM="${TERM:-xterm-256color}"
+
+echo "SecureLab sandbox. Учебный узел доступен по имени: $TARGET_HOST"
+echo "Подсказка: nmap -sT $TARGET_HOST"

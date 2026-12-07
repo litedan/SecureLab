@@ -1,0 +1,50 @@
+from datetime import timedelta
+
+from flask import Blueprint, current_app, jsonify
+from flask_jwt_extended import create_access_token, current_user, jwt_required
+
+from ..services import sandbox as sandbox_service
+from ..services import sessions
+
+sandbox_bp = Blueprint("sandbox", __name__)
+
+
+@sandbox_bp.get("/sandbox")
+@jwt_required()
+def sandbox_status():
+    return jsonify(sandbox=sandbox_service.get_status(current_user.id))
+
+
+@sandbox_bp.post("/sandbox/start")
+@jwt_required()
+def sandbox_start():
+    status = sandbox_service.start_sandbox(current_user.id)
+    sessions.touch(
+        current_user.id,
+        sandbox_name=f"securelab-sandbox-{current_user.id}",
+    )
+    return jsonify(sandbox=status), 201
+
+
+@sandbox_bp.post("/sandbox/stop")
+@jwt_required()
+def sandbox_stop():
+    sandbox_service.stop_sandbox(current_user.id)
+    sessions.mark_stopped(current_user.id)
+    return "", 204
+
+
+@sandbox_bp.post("/sandbox/terminal-token")
+@jwt_required()
+def terminal_token():
+    # Проверяем, что песочница действительно запущена.
+    sandbox_service.get_running_container(current_user.id)
+    sessions.touch(current_user.id)
+
+    expires_in = current_app.config["TERMINAL_TOKEN_SECONDS"]
+    token = create_access_token(
+        identity=str(current_user.id),
+        additional_claims={"scope": "terminal"},
+        expires_delta=timedelta(seconds=expires_in),
+    )
+    return jsonify(token=token, expires_in=expires_in)

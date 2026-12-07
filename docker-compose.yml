@@ -1,0 +1,99 @@
+name: securelab
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-securelab}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-securelab}
+      POSTGRES_DB: ${POSTGRES_DB:-securelab}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-securelab} -d ${POSTGRES_DB:-securelab}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - securelab
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-securelab}:${POSTGRES_PASSWORD:-securelab}@db:5432/${POSTGRES_DB:-securelab}
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-change-me}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-jwt-secret-change-me-min-32-bytes}
+      JWT_ACCESS_TOKEN_MINUTES: ${JWT_ACCESS_TOKEN_MINUTES:-15}
+      JWT_REFRESH_TOKEN_DAYS: ${JWT_REFRESH_TOKEN_DAYS:-7}
+      JWT_COOKIE_SECURE: ${JWT_COOKIE_SECURE:-false}
+      JWT_COOKIE_SAMESITE: ${JWT_COOKIE_SAMESITE:-Lax}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://127.0.0.1:8080}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@securelab.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin12345}
+      ADMIN_FULL_NAME: ${ADMIN_FULL_NAME:-Администратор SecureLab}
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
+      GUNICORN_THREADS: ${GUNICORN_THREADS:-8}
+      GUNICORN_WORKER_CLASS: ${GUNICORN_WORKER_CLASS:-gthread}
+      SANDBOX_IMAGE: ${SANDBOX_IMAGE:-securelab/sandbox:latest}
+      SANDBOX_MEMORY_LIMIT: ${SANDBOX_MEMORY_LIMIT:-256m}
+      SANDBOX_CPU_LIMIT: ${SANDBOX_CPU_LIMIT:-0.5}
+      TERMINAL_TOKEN_SECONDS: ${TERMINAL_TOKEN_SECONDS:-60}
+      SANDBOX_IDLE_TIMEOUT_SECONDS: ${SANDBOX_IDLE_TIMEOUT_SECONDS:-1800}
+      SANDBOX_JANITOR_INTERVAL_SECONDS: ${SANDBOX_JANITOR_INTERVAL_SECONDS:-60}
+      SANDBOX_JANITOR_ENABLED: ${SANDBOX_JANITOR_ENABLED:-true}
+      AUTO_CREATE_DB: "1"
+    ports:
+      # Нужен только для локальной разработки фронтенда (npm run dev).
+      # В production-сценарии с Nginx этот порт можно не публиковать.
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      db:
+        condition: service_healthy
+      sandbox-builder:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - securelab
+
+  sandbox-builder:
+    image: docker:27-cli
+    restart: "no"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./sandbox:/sandbox:ro
+    command: ["build", "-t", "${SANDBOX_IMAGE:-securelab/sandbox:latest}", "/sandbox"]
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - securelab
+
+volumes:
+  postgres_data:
+
+networks:
+  securelab:
+    driver: bridge
