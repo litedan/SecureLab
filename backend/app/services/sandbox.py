@@ -345,7 +345,20 @@ def run_check(user_id: int, script_path: str) -> tuple[bool, str]:
     return result.exit_code == 0, text.strip()
 
 
-def open_terminal_stream(user_id: int):
+def resize_terminal(exec_id: str, cols: int, rows: int) -> None:
+    """Сообщает PTY внутри контейнера реальный размер браузерного терминала.
+
+    Без этого bash/readline считает экран равным дефолтным 80x24 и рисует
+    промпт в строках, которых нет в xterm, из-за чего ввод пропадает из виду.
+    """
+    client = get_client()
+    try:
+        client.api.exec_resize(exec_id, height=rows, width=cols)
+    except (APIError, DockerException):
+        logger.debug("Не удалось изменить размер терминала", exc_info=True)
+
+
+def open_terminal_stream(user_id: int, cols: int | None = None, rows: int | None = None):
     """Открывает интерактивный bash внутри песочницы через Docker exec."""
     container = get_running_container(user_id)
     client = get_client()
@@ -363,6 +376,10 @@ def open_terminal_stream(user_id: int):
             workdir="/home/student",
         )["Id"]
         stream = client.api.exec_start(exec_id, tty=True, socket=True)
+        if cols and rows:
+            # Docker не даёт менять размер ещё не запущенного exec,
+            # поэтому выставляем его сразу после старта процесса.
+            resize_terminal(exec_id, cols, rows)
     except (APIError, DockerException, KeyError) as exc:
         raise SandboxUnavailable("Не удалось открыть терминал песочницы.") from exc
 
@@ -374,7 +391,7 @@ def open_terminal_stream(user_id: int):
             except OSError:
                 pass
 
-    return stream
+    return exec_id, stream
 
 
 def write_terminal(stream, data: bytes) -> None:

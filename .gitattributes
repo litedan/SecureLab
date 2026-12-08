@@ -1,0 +1,7 @@
+* text=auto
+
+# Shell-скрипты должны попадать в Linux-контейнеры с LF, иначе
+# шебанг "#!/bin/sh\r" ломает запуск (entrypoint not found).
+*.sh text eol=lf
+sandbox/bashrc text eol=lf
+.gitattributes text eol=lf

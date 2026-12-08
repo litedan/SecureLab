@@ -2221,14 +2221,18 @@ a.topbar__nav-item--muted:hover {
   height: 13px;
 }
 
+/* Отступы живут на .xterm, а не на .terminal__viewport: FitAddon 0.10
+   считает доступную высоту как высоту родителя минус padding самого .xterm.
+   Padding на родителе он не учитывает, поэтому последняя строка обрезалась. */
 .terminal__viewport {
-  height: 360px;
-  padding: 10px 12px;
+  height: 420px;
+  padding: 0;
   overflow: hidden;
 }
 
 .terminal__viewport .xterm {
   height: 100%;
+  padding: 10px 12px;
 }
 
 .terminal__viewport .xterm-viewport {
@@ -2542,6 +2546,9 @@ a.topbar__nav-item--muted:hover {
 
   .terminal__viewport {
     height: 300px;
+  }
+
+  .terminal__viewport .xterm {
     padding: 8px;
   }
 

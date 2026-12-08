@@ -73,25 +73,52 @@ export default function TerminalPanel() {
       }
     }
 
+    // Сообщаем PTY реальный размер терминала, иначе bash считает экран
+    // равным 80x24 и после заполнения вывода ввод уходит за видимую область.
+    const sendSize = () => {
+      if (!socket || socket.readyState !== WebSocket.OPEN) return
+      socket.send(
+        `\u0000${JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows })}`,
+      )
+    }
+
     requestAnimationFrame(fit)
     term.writeln('\x1b[90mПодключение к песочнице SecureLab…\x1b[0m')
 
+    // Высота ячейки зависит от шрифта: после его загрузки пересчитываем сетку.
+    if (document.fonts?.ready) {
+      document.fonts.ready
+        .then(() => {
+          if (!disposed) fit()
+        })
+        .catch(() => {})
+    }
+
+    term.onResize(sendSize)
+
     async function connect() {
       try {
+        fit()
         const { data } = await api.post('/sandbox/terminal-token')
         if (disposed) return
 
         const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws'
+        const params = new URLSearchParams({
+          token: data.token,
+          cols: String(term.cols),
+          rows: String(term.rows),
+        })
         socket = new WebSocket(
-          `${protocol}://${window.location.host}/ws/terminal?token=${encodeURIComponent(data.token)}`,
+          `${protocol}://${window.location.host}/ws/terminal?${params.toString()}`,
         )
 
         socket.onopen = () => {
           if (disposed) return
           setStatus('connected')
           term.writeln('\x1b[32mСоединение установлено.\x1b[0m')
-          term.focus()
           fit()
+          sendSize()
+          term.focus()
         }
 
         socket.onmessage = (event) => {

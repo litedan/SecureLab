@@ -76,37 +76,140 @@ SecureLab/
 ├── nginx/nginx.conf        # конфиг для внешнего Nginx (опционально)
 ├── docker-compose.yml
 ├── .env.example
+├── .gitattributes          # LF для shell-скриптов (важно для Windows)
 └── README.md
 ```
 
 ## Быстрый старт
 
-1. Создайте `.env` из примера:
+Проект запускается одинаково на Windows, Linux и macOS — нужен только Docker
+с плагином Compose v2. Все команды ниже выполняются из корня репозитория.
 
-   ```bash
-   cp .env.example .env
-   ```
+### Что понадобится
 
-   Перед публикацией обязательно поменяйте `SECRET_KEY`, `JWT_SECRET_KEY`,
-   пароль PostgreSQL и пароль администратора.
+- **Windows** — Docker Desktop с backend'ом **WSL 2**;
+- **Linux** — Docker Engine и плагин `docker compose` (v2, не старый `docker-compose`);
+- **macOS** — Docker Desktop;
+- свободный порт `8080` для веб-интерфейса (меняется через `APP_PORT`);
+- Git и, для локальной разработки без Docker, Python 3.12 и Node.js 20.
 
-2. Поднимите проект:
+Проверка, что Docker готов:
 
-   ```bash
-   docker compose up --build
-   ```
+```bash
+docker run --rm hello-world
+docker compose version
+```
 
-3. Откройте <http://localhost:8080> и войдите демо-администратором
-   `admin@securelab.local` / `Admin12345`. Новые пользователи через регистрацию
-   получают роль **student**.
+### 1. Создать `.env`
 
-При первом запуске сервис `sandbox-builder` собирает образ
-`securelab/sandbox:latest`, после чего backend монтирует
-`/var/run/docker.sock` и управляет контейнерами через Docker SDK.
+**Windows (PowerShell):**
 
-> Требуется установленный и запущенный Docker Desktop / Docker Engine
-> с поддержкой `docker compose` и доступом к Docker daemon.
-> Если порт 8080 занят, задайте `APP_PORT` в `.env`.
+```powershell
+Copy-Item .env.example .env
+```
+
+**Linux / macOS:**
+
+```bash
+cp .env.example .env
+```
+
+Откройте `.env` и замените как минимум `SECRET_KEY`, `JWT_SECRET_KEY`,
+`POSTGRES_PASSWORD` и `ADMIN_PASSWORD`. Стойкий секрет можно сгенерировать так:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+# или без Python:
+openssl rand -base64 48
+```
+
+### 2. Собрать и запустить
+
+```bash
+docker compose up --build -d
+```
+
+Что происходит по порядку:
+
+1. `db` (PostgreSQL 16) проходит healthcheck;
+2. `sandbox-builder` собирает образ `securelab/sandbox:latest`;
+3. `backend` применяет схему БД, создаёт администратора и стартует Gunicorn;
+4. `frontend` (Nginx) начинает отдавать интерфейс.
+
+### 3. Проверить и открыть
+
+```bash
+docker compose ps                 # сервисы должны быть running / healthy
+docker compose logs -f backend    # логи backend (Ctrl+C для выхода)
+curl http://localhost:8080/api/health
+```
+
+> В Windows PowerShell `curl` — это алиас `Invoke-WebRequest`; пишите `curl.exe`,
+> если нужны флаги из примеров ниже.
+
+Откройте <http://localhost:8080> и войдите администратором
+`admin@securelab.local` / `Admin12345` (или данными из `.env`).
+Новые пользователи через регистрацию получают роль **student**.
+
+### Остановка и очистка
+
+```bash
+docker compose down       # остановить; данные PostgreSQL сохранятся
+docker compose down -v    # остановить и удалить том с базой
+docker compose ps -a      # все контейнеры проекта, включая остановленные
+```
+
+### Особенности Windows
+
+- Запустите Docker Desktop и дождитесь статуса **Docker Engine is running**.
+  Иначе compose упадёт с ошибкой вида
+  `failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine`.
+- Включите WSL 2 backend (Settings → General → Use the WSL 2 based engine):
+  без него не работает монтирование `/var/run/docker.sock` и управление
+  контейнерами песочниц.
+- Запускайте проект с диска `C:` либо из файловой системы WSL. UNC-пути
+  (`\\wsl$\...`, сетевые диски) Docker Desktop не монтирует в контейнеры.
+- Shell-скрипты должны иметь LF-переводы строк; это закреплено в `.gitattributes`.
+  Если в старом клоне backend падает с
+  `exec /app/entrypoint.sh: no such file or directory`, выполните
+  `git add --renormalize .` и пересоберите образы (см. «Диагностика»).
+- Команды из раздела «Обслуживание» для Linux (`xargs -r`) в PowerShell не
+  работают — там приведены отдельные варианты.
+
+### Особенности Linux
+
+- Добавьте пользователя в группу `docker`, иначе понадобится `sudo`:
+
+  ```bash
+  sudo usermod -aG docker "$USER"
+  # выйдите из сессии и войдите снова, затем проверьте: docker ps
+  ```
+
+- Нужен именно плагин Compose v2: `docker compose ...`.
+  Инструкция — <https://docs.docker.com/compose/install/linux/>.
+- Backend монтирует `/var/run/docker.sock`. В rootless-режиме сокет находится
+  в `/run/user/<uid>/docker.sock` — либо используйте обычный Docker Engine,
+  либо измените volume в `docker-compose.yml`.
+- При активном SELinux может потребоваться суффикс `:z` у bind-mount'ов
+  (`./sandbox:/sandbox:ro,z`).
+
+### Пересборка после изменений
+
+`docker compose up -d` **не пересобирает** образы. После правок в коде:
+
+```bash
+docker compose build backend frontend
+docker compose up -d --force-recreate backend frontend
+```
+
+Если менялся `sandbox/`, пересоберите образ песочницы:
+
+```bash
+docker compose run --rm sandbox-builder
+```
+
+После этого перезапустите песочницу в интерфейсе задания: уже созданные
+контейнеры студентов продолжают использовать старый образ.
 
 ## Интерфейс
 
@@ -224,10 +327,12 @@ echo "ПОРТ1 ПОРТ2 ПОРТ3" > /home/student/answer.txt
 ### WebSocket-терминал
 
 ```
-ws://<host>/ws/terminal?token=<terminal-ticket>
+ws://<host>/ws/terminal?token=<terminal-ticket>&cols=<cols>&rows=<rows>
 ```
 
 - Тикет — access-JWT со `scope: terminal`, живёт `TERMINAL_TOKEN_SECONDS` (60 с).
+- `cols`/`rows` — размер xterm.js; backend выставляет их PTY через `exec_resize`,
+  а при изменении окна браузер присылает управляющий кадр с новым размером.
 - Тикет выдаётся только при запущенной песочнице.
 - Origin проверяется по списку `CORS_ORIGINS`.
 - Сообщения — UTF-8 текст; ввод пользователя уходит в stdin bash, вывод возвращается в xterm.js.
@@ -249,19 +354,48 @@ curl -s -b cookies.txt http://localhost:8080/api/admin/stats
 
 ## Локальная разработка без Docker
 
+Docker всё равно нужен для самой песочницы; без него работают авторизация,
+задания и остальной API.
+
 ### Backend
+
+Создание окружения:
 
 ```bash
 cd backend
 python -m venv .venv
-# Windows: .venv\Scripts\activate
+```
+
+Активация:
+
+**Windows (PowerShell):**
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+Если PowerShell блокирует скрипты:
+`Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
+
+**Linux / macOS:**
+
+```bash
 source .venv/bin/activate
+```
+
+Установка и запуск — одинаково:
+
+```bash
 pip install -r requirements-dev.txt
 flask --app wsgi:app init-db
 flask --app wsgi:app run --debug
 ```
 
-Без переменной `DATABASE_URL` используется SQLite (`backend/instance/securelab.db`).
+Без переменной `DATABASE_URL` используется SQLite
+(`backend/instance/securelab.db`); это удобно для отладки. Чтобы проверить
+что-то на PostgreSQL, проще запустить БД из compose и опубликовать порт
+`5432` в `docker-compose.yml`.
+
 Для работы песочницы нужен запущенный Docker daemon и собранный образ:
 
 ```bash
@@ -276,12 +410,13 @@ docker build -t securelab/sandbox:latest ./sandbox
 
 ```bash
 cd frontend
-npm install
+npm ci        # или npm install
 npm run dev
 ```
 
 Vite проксирует `/api` и `/ws` на `http://localhost:5000` (см. `vite.config.js`),
-поэтому терминал работает и в режиме разработки.
+поэтому терминал работает и в режиме разработки. Если backend недоступен,
+появится ошибка в консоли браузера.
 
 ### Тесты
 
@@ -351,15 +486,29 @@ docker compose exec backend flask --app wsgi:app create-admin
 docker compose logs -f backend
 
 # Пересобрать образ песочницы после изменения sandbox/
-docker compose up --build sandbox-builder
-
-# Удалить все песочницы пользователей (контейнеры + сети по меткам)
-docker ps -aq --filter "label=securelab.managed=true" | xargs -r docker rm -f
-docker network ls -q --filter "label=securelab.managed=true" | xargs -r docker network rm
+docker compose run --rm sandbox-builder
 
 # Принудительно запустить очистку простаивающих песочниц через админский API
 curl -b cookies.txt -X POST http://localhost:8080/api/admin/sandboxes/cleanup \
   -H "Content-Type: application/json" -d '{"force": false}'
+```
+
+Удаление всех песочниц пользователей (контейнеры + сети по меткам):
+
+**Linux / macOS:**
+
+```bash
+docker ps -aq --filter "label=securelab.managed=true" | xargs -r docker rm -f
+docker network ls -q --filter "label=securelab.managed=true" | xargs -r docker network rm
+```
+
+**Windows (PowerShell):**
+
+```powershell
+docker ps -aq --filter "label=securelab.managed=true" |
+  ForEach-Object { docker rm -f $_ }
+docker network ls -q --filter "label=securelab.managed=true" |
+  ForEach-Object { docker network rm $_ }
 ```
 
 ## Ограничения MVP и следующие этапы
@@ -374,6 +523,10 @@ curl -b cookies.txt -X POST http://localhost:8080/api/admin/sandboxes/cleanup \
 
 | Симптом | Причина и решение |
 | --- | --- |
+| `exec /app/entrypoint.sh: no such file or directory` | Файл попал в образ с CRLF. Выполните `git add --renormalize .`, затем `docker compose build --no-cache backend`. В `backend/Dockerfile` уже есть `sed`-нормализация. |
+| `bash: $'\r': command not found` в терминале | CRLF в `sandbox/bashrc`. Пересоберите образ песочницы (`docker compose run --rm sandbox-builder`) и перезапустите песочницу. |
+| `failed to connect to the docker API at npipe://...` | Не запущен Docker Desktop (Windows). Запустите его и дождитесь статуса **Docker Engine is running**. |
+| `permission denied` при `docker ...` (Linux) | Пользователь не в группе `docker`: `sudo usermod -aG docker "$USER"` и повторный вход в сессию. |
 | `sandbox_unavailable: Docker недоступен` | Docker daemon не запущен или контейнеру backend не смонтирован `/var/run/docker.sock`. Запустите Docker Desktop / Engine и выполните `docker compose up -d`. |
 | `образ securelab/sandbox не найден` | Образ не собрался. Выполните `docker compose up --build sandbox-builder` или `docker build -t securelab/sandbox:latest ./sandbox`. |
 | Терминал пишет «соединение закрыто» | Проверьте, что песочница запущена и Nginx проксирует `/ws/` с `Upgrade`. В dev-режиме Vite проксирует `/ws` сам. |

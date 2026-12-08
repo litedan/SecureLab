@@ -15,7 +15,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
-RUN chmod +x /app/entrypoint.sh \
+# Защита от CRLF: если файл пришёл с Windows-переводами строк,
+# шебанг "#!/bin/sh\r" ломает запуск контейнера.
+RUN sed -i 's/\r$//' /app/entrypoint.sh \
+    && chmod +x /app/entrypoint.sh \
     && useradd --create-home --shell /bin/bash appuser \
     && chown -R appuser:appuser /app
 

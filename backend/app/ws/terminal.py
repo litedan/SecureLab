@@ -1,5 +1,6 @@
 """WebSocket-терминал: браузер (xterm.js) <-> Docker exec (bash)."""
 
+import json
 import logging
 import socket
 import threading
@@ -14,6 +15,38 @@ from ..services import sandbox as sandbox_service
 from ..services import sessions
 
 logger = logging.getLogger(__name__)
+
+# Управляющие кадры от xterm.js начинаются с NUL: обычный ввод пользователя
+# такой префикс не содержит, поэтому resize-сообщения не попадают в PTY.
+RESIZE_PREFIX = "\x00"
+DEFAULT_COLS = 80
+DEFAULT_ROWS = 24
+
+
+def _parse_dimension(value, default: int, limit: int) -> int:
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return default
+    if not 1 <= number <= limit:
+        return default
+    return number
+
+
+def _parse_resize(message: str) -> tuple[int, int] | None:
+    if not message.startswith(RESIZE_PREFIX):
+        return None
+    try:
+        payload = json.loads(message[len(RESIZE_PREFIX):])
+    except ValueError:
+        return None
+    if not isinstance(payload, dict) or payload.get("type") != "resize":
+        return None
+    cols = _parse_dimension(payload.get("cols"), 0, 500)
+    rows = _parse_dimension(payload.get("rows"), 0, 200)
+    if not cols or not rows:
+        return None
+    return cols, rows
 
 
 def _touch(user_id: int, *, throttle: bool = False) -> None:
@@ -94,7 +127,11 @@ def register_terminal_routes(sock) -> None:
             return
 
         try:
-            stream = sandbox_service.open_terminal_stream(user.id)
+            cols = _parse_dimension(request.args.get("cols"), DEFAULT_COLS, 500)
+            rows = _parse_dimension(request.args.get("rows"), DEFAULT_ROWS, 200)
+            exec_id, stream = sandbox_service.open_terminal_stream(
+                user.id, cols=cols, rows=rows
+            )
         except sandbox_service.SandboxError as exc:
             ws.send(f"{exc}\r\n")
             return
@@ -137,6 +174,11 @@ def register_terminal_routes(sock) -> None:
                 if message is None:
                     break
                 if isinstance(message, str):
+                    if message.startswith(RESIZE_PREFIX):
+                        size = _parse_resize(message)
+                        if size is not None:
+                            sandbox_service.resize_terminal(exec_id, *size)
+                        continue
                     message = message.encode("utf-8")
                 sandbox_service.write_terminal(stream, message)
                 # Терминал присылает много мелких сообщений; пишем в БД

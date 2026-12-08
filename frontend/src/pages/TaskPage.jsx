@@ -220,15 +220,15 @@ export default function TaskPage() {
       <AppHeader />
 
       <main className="dashboard__main task-page">
-        <div className="task-page__nav">
-          <Link className="task-page__nav-item" to="/">
-            <ArrowLeftIcon /> На главную
+        <nav className="task-page__nav" aria-label="Навигация">
+          <Link className="task-page__back" to="/tasks">
+            <ArrowLeftIcon />
+            Все задания
           </Link>
-          <span className="task-page__nav-separator">|</span>
-          <Link className="task-page__nav-item" to="/tasks">
-            <ArrowRightIcon /> К списку заданий
+          <Link className="task-page__home" to="/">
+            На главную
           </Link>
-        </div>
+        </nav>
 
         <section className="task-hero">
           <div className="task-hero__text">

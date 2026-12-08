@@ -16,7 +16,11 @@ COPY checks /opt/securelab/checks
 COPY check.sh /opt/securelab/check.sh
 COPY bashrc /opt/securelab/bashrc
 
-RUN chmod 755 /opt/securelab/check.sh /opt/securelab/checks/*.sh \
+# Нормализация переводов строк: CRLF в скриптах и .bashrc ломает bash
+# внутри контейнера ("bash: $'\r': command not found").
+RUN sed -i 's/\r$//' /opt/securelab/check.sh /opt/securelab/checks/*.sh \
+        /opt/securelab/bashrc \
+    && chmod 755 /opt/securelab/check.sh /opt/securelab/checks/*.sh \
     && chmod 644 /opt/securelab/target.py /opt/securelab/bashrc
 
 USER student
