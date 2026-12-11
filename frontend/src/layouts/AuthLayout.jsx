@@ -29,10 +29,6 @@ export default function AuthLayout({ children }) {
         <Brand className="auth-showcase__brand" />
 
         <div className="auth-showcase__body">
-          <span className="eyebrow">
-            <span className="eyebrow__dot" />
-            Практика сетевой безопасности
-          </span>
           <h1>
             Учитесь защищать сети — <span className="text-gradient">в безопасной песочнице</span>
           </h1>
@@ -81,8 +77,6 @@ export default function AuthLayout({ children }) {
             </code>
           </pre>
         </div>
-
-        <p className="auth-showcase__footer">SecureLab MVP · учебная среда · v0.1</p>
       </aside>
 
       <main className="auth-panel">
@@ -90,9 +84,6 @@ export default function AuthLayout({ children }) {
           <Brand />
         </div>
         <div className="auth-panel__inner">{children}</div>
-        <p className="auth-panel__footer">
-          Учебный проект. Не используйте реальные секреты в демонстрационных заданиях.
-        </p>
       </main>
     </div>
   )

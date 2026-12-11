@@ -20,6 +20,13 @@ class User(db.Model):
         default=lambda: datetime.now(timezone.utc),
     )
 
+    avatar = db.relationship(
+        "UserAvatar",
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+
     def set_password(self, password: str) -> None:
         self.password_hash = generate_password_hash(password)
 
@@ -31,11 +38,18 @@ class User(db.Model):
         return self.role == "admin"
 
     def to_dict(self) -> dict:
+        avatar = self.avatar
         return {
             "id": self.id,
             "email": self.email,
             "full_name": self.full_name,
             "role": self.role,
+            "avatar_url": f"/api/profile/avatar/{self.id}",
+            "avatar_version": (
+                avatar.updated_at.isoformat()
+                if avatar is not None and avatar.updated_at
+                else None
+            ),
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 

@@ -60,9 +60,17 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
+  // Обновляет данные пользователя после изменения профиля или аватара.
+  const updateUser = useCallback((patch) => {
+    setUser((current) => {
+      if (!current) return current
+      return typeof patch === 'function' ? patch(current) : { ...current, ...patch }
+    })
+  }, [])
+
   const value = useMemo(
-    () => ({ user, initializing, login, register, logout }),
-    [user, initializing, login, register, logout],
+    () => ({ user, initializing, login, register, logout, updateUser }),
+    [user, initializing, login, register, logout, updateUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -2,20 +2,12 @@ import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import Brand from './Brand.jsx'
+import UserAvatar from './UserAvatar.jsx'
 import { LogOutIcon } from './icons.jsx'
 
 const roleLabels = {
   student: 'Студент',
   admin: 'Администратор',
-}
-
-function getInitials(user) {
-  const source = (user.full_name || user.email || 'SL').trim()
-  const parts = source.split(/\s+/)
-  if (parts.length > 1) {
-    return (parts[0][0] + parts[1][0]).toUpperCase()
-  }
-  return source.slice(0, 2).toUpperCase()
 }
 
 const navItems = [
@@ -67,7 +59,7 @@ export default function AppHeader() {
 
         <div className="topbar__user">
           <Link to="/profile" className="topbar__identity" title="Личный кабинет">
-            <span className="avatar">{getInitials(user)}</span>
+            <UserAvatar user={user} className="avatar" />
             <span className="topbar__identity-text">
               <strong>{user.full_name || 'Студент'}</strong>
               <em>{roleLabels[user.role] || user.role}</em>

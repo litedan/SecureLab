@@ -76,7 +76,6 @@ export default function RegisterPage() {
     <AuthLayout>
       <div className="auth-card">
         <header className="auth-card__header">
-          <span className="eyebrow">Создание аккаунта</span>
           <h2>Начните практику</h2>
           <p>Зарегистрируйтесь как студент — доступ к песочнице появится в следующем модуле.</p>
         </header>
@@ -159,11 +158,6 @@ export default function RegisterPage() {
           <span>Уже есть аккаунт?</span>
           <Link to="/login">Войти</Link>
         </div>
-
-        <p className="auth-card__terms">
-          Регистрируясь, вы получаете роль «Студент». Аккаунты администраторов создаются
-          администратором системы.
-        </p>
       </div>
     </AuthLayout>
   )

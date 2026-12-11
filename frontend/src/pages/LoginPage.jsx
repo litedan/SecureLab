@@ -43,7 +43,6 @@ export default function LoginPage() {
     <AuthLayout>
       <div className="auth-card">
         <header className="auth-card__header">
-          <span className="eyebrow">Вход в систему</span>
           <h2>Рады видеть снова</h2>
           <p>Войдите, чтобы продолжить практику в SecureLab.</p>
         </header>
@@ -96,11 +95,6 @@ export default function LoginPage() {
         <div className="auth-card__switch">
           <span>Ещё нет аккаунта?</span>
           <Link to="/register">Зарегистрироваться</Link>
-        </div>
-
-        <div className="auth-card__security">
-          <LockIcon />
-          <span>Сессия защищена JWT. Пароль хранится только в виде хеша.</span>
         </div>
       </div>
     </AuthLayout>

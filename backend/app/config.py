@@ -51,6 +51,9 @@ class Config:
         "http://localhost:8080,http://127.0.0.1:8080",
     )
 
+    # --- Профиль ---
+    AVATAR_MAX_BYTES = int(os.getenv("AVATAR_MAX_BYTES", str(4 * 1024 * 1024)))
+
     # --- Песочница ---
     SANDBOX_IMAGE = os.getenv("SANDBOX_IMAGE", "securelab/sandbox:latest")
     SANDBOX_MEMORY_LIMIT = os.getenv("SANDBOX_MEMORY_LIMIT", "256m")

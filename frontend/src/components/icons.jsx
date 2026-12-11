@@ -71,6 +71,24 @@ export function UserIcon(props) {
   )
 }
 
+export function CameraIcon(props) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M3 8.5h3.2l1.4-2h8.8l1.4 2H21v10H3v-10z" />
+      <circle cx="12" cy="13.2" r="3.3" />
+    </svg>
+  )
+}
+
 export function EyeIcon(props) {
   return (
     <svg

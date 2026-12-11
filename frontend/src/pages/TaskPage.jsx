@@ -232,10 +232,6 @@ export default function TaskPage() {
 
         <section className="task-hero">
           <div className="task-hero__text">
-            <span className="eyebrow">
-              <TargetIcon />
-              {scenario.category}
-            </span>
             <h1>{scenario.title}</h1>
             <p>{scenario.summary}</p>
             <ul className="task-meta">
@@ -285,24 +281,16 @@ export default function TaskPage() {
           <section className="panel task-grid__brief">
             <header className="panel__header">
               <div>
-                <span className="panel__eyebrow">Инструкция</span>
                 <h2>Что нужно сделать</h2>
               </div>
             </header>
 
             <TaskDescription text={scenario.description} />
-
-            <p className="panel__hint">
-              <ShieldIcon />
-              Учебный узел доступен только внутри изолированной сети песочницы.
-              Доступа в интернет у контейнеров нет.
-            </p>
           </section>
 
           <section className="panel task-grid__sandbox" id="sandbox">
             <header className="panel__header">
               <div>
-                <span className="panel__eyebrow">Изолированный Docker-контейнер</span>
                 <h2>Песочница и терминал</h2>
               </div>
               <span className={`tag ${status.className}`}>
@@ -362,7 +350,6 @@ export default function TaskPage() {
                   <span>
                     Цель: <code>{sandbox.target_host || scenario.target_host}</code>
                   </span>
-                  <span className="sandbox-target__hint">терминал готов к работе</span>
                 </div>
 
                 <TerminalPanel key={terminalKey} />
@@ -394,11 +381,6 @@ export default function TaskPage() {
                     </em>
                   </div>
                 </div>
-                <p className="panel__hint">
-                  <ShieldIcon />
-                  При запуске создаётся отдельная сеть без выхода в интернет,
-                  контейнер инструментов и учебный узел <code>target</code>.
-                </p>
               </div>
             )}
           </section>
@@ -406,7 +388,6 @@ export default function TaskPage() {
           <section className="panel task-grid__check">
             <header className="panel__header">
               <div>
-                <span className="panel__eyebrow">Автоматическая проверка</span>
                 <h2>Результат</h2>
               </div>
               <button

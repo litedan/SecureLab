@@ -358,10 +358,6 @@ export default function AdminPage() {
       <main className="dashboard__main">
         <section className="hero admin-hero">
           <div className="hero__text">
-            <span className="eyebrow">
-              <ShieldIcon />
-              Панель администратора
-            </span>
             <h1>Управление SecureLab</h1>
             <p>
               Пользователи, учебные сценарии и активные песочницы в одном месте.
@@ -456,7 +452,6 @@ export default function AdminPage() {
               <section className="panel">
                 <header className="panel__header">
                   <div>
-                    <span className="panel__eyebrow">Последние события</span>
                     <h2>Проверки заданий</h2>
                   </div>
                   <button
@@ -514,7 +509,6 @@ export default function AdminPage() {
                 <section className="panel">
                   <header className="panel__header">
                     <div>
-                      <span className="panel__eyebrow">Фоновая очистка</span>
                       <h2>Параметры janitor</h2>
                     </div>
                   </header>
@@ -565,7 +559,6 @@ export default function AdminPage() {
             <section className="panel">
               <header className="panel__header">
                 <div>
-                  <span className="panel__eyebrow">Аккаунты</span>
                   <h2>Пользователи</h2>
                 </div>
                 <div className="admin-toolbar">
@@ -709,7 +702,6 @@ export default function AdminPage() {
             <section className="panel">
               <header className="panel__header">
                 <div>
-                  <span className="panel__eyebrow">Учебный контент</span>
                   <h2>Сценарии</h2>
                 </div>
                 <div className="admin-toolbar">
@@ -974,7 +966,6 @@ export default function AdminPage() {
             <section className="panel">
               <header className="panel__header">
                 <div>
-                  <span className="panel__eyebrow">Docker-ресурсы</span>
                   <h2>Песочницы</h2>
                 </div>
                 <div className="admin-toolbar">
@@ -1114,10 +1105,6 @@ export default function AdminPage() {
             </section>
           </section>
         ) : null}
-
-        <footer className="dashboard__footer">
-          SecureLab Admin · управление пользователями, контентом и песочницами
-        </footer>
       </main>
     </div>
   )

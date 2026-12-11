@@ -1,18 +1,49 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api } from '../api/client.js'
 import AppHeader from '../components/AppHeader.jsx'
+import NetworkBackdrop from '../components/NetworkBackdrop.jsx'
+import TypewriterText from '../components/TypewriterText.jsx'
 import {
   ArrowRightIcon,
-  BoltIcon,
   CheckIcon,
-  ClockIcon,
+  ScanIcon,
   ShieldIcon,
   TargetIcon,
   TerminalIcon,
-  UserIcon,
 } from '../components/icons.jsx'
-import { useAuth } from '../context/AuthContext.jsx'
+
+const HERO_SEGMENTS = [
+  { text: 'Осваивайте ' },
+  { text: 'сетевую безопасность', className: 'text-gradient' },
+  { text: ' на практике' },
+]
+
+const HERO_CARDS = [
+  {
+    index: '01',
+    icon: ScanIcon,
+    title: 'Сетевой разведчик',
+    text: 'Сканирование портов, версии сервисов и скрытые директории на учебном узле.',
+    action: 'К заданиям',
+    to: '/tasks',
+  },
+  {
+    index: '02',
+    icon: TerminalIcon,
+    title: 'Песочница',
+    text: 'Настоящий терминал и узел target в изолированной Docker-сети без выхода в интернет.',
+    action: 'Запустить',
+    to: '/tasks',
+  },
+  {
+    index: '03',
+    icon: TargetIcon,
+    title: 'Прогресс',
+    text: 'Баллы, история попыток и статистика по каждому сценарию в личном кабинете.',
+    action: 'В кабинет',
+    to: '/profile',
+  },
+]
+
 const features = [
   {
     icon: ShieldIcon,
@@ -54,148 +85,59 @@ const steps = [
   },
 ]
 
-const sandboxLabels = {
-  loading: 'проверяем',
-  stopped: 'остановлена',
-  running: 'запущена',
-  unavailable: 'Docker недоступен',
-}
-
 export default function HomePage() {
-  const { user } = useAuth()
-  const [profile, setProfile] = useState(null)
-  const [scenarios, setScenarios] = useState([])
-
-  useEffect(() => {
-    let active = true
-
-    async function load() {
-      const [profileResult, scenariosResult] = await Promise.allSettled([
-        api.get('/profile'),
-        api.get('/scenarios'),
-      ])
-      if (!active) return
-      if (profileResult.status === 'fulfilled') setProfile(profileResult.value.data)
-      if (scenariosResult.status === 'fulfilled') {
-        setScenarios(scenariosResult.value.data.scenarios)
-      }
-    }
-
-    load()
-    return () => {
-      active = false
-    }
-  }, [])
-
-  const displayName = user.full_name?.split(' ')[0] || 'студент'
-  const stats = profile?.stats
-  const sandboxStatus = profile?.sandbox?.status || 'loading'
-  const nextScenario = scenarios.find((scenario) => !scenario.solved) || scenarios[0]
-
   return (
     <div className="dashboard home-page">
       <AppHeader />
 
-      <main className="dashboard__main">
-        <section className="home-hero">
-          <div className="home-hero__copy">
-            <span className="eyebrow">
-              <span className="eyebrow__dot" />
-              Учебный киберполигон
-            </span>
-            <h1>
-              Осваивайте{' '}
-              <span className="text-gradient">сетевую безопасность</span> на практике
-            </h1>
-            <p className="home-hero__lead">
-              SecureLab — это интерактивный симулятор для студентов. Настоящие
-              инструменты, изолированная Docker-песочница и автоматическая проверка
-              заданий без риска для реальной сети.
-            </p>
+      <section className="home-hero-full">
+        <NetworkBackdrop />
 
-            <div className="home-hero__actions">
-              <Link className="btn btn--primary btn--large" to="/tasks">
-                Перейти к заданиям <ArrowRightIcon />
-              </Link>
-              <Link className="btn btn--ghost btn--large" to="/profile">
-                <UserIcon /> Личный кабинет
-              </Link>
-            </div>
+        <div className="home-hero-full__inner">
+          <h1 className="home-hero-full__title" aria-label="SecureLab">
+            <span className="home-hero-full__secure">SECURE</span>
+            <span className="home-hero-full__lab text-gradient">LAB</span>
+          </h1>
 
-            <ul className="home-hero__stats">
-              <li>
-                <strong>
-                  {stats ? `${stats.solved_scenarios}/${stats.total_scenarios}` : '—'}
-                </strong>
-                <span>решено заданий</span>
-              </li>
-              <li>
-                <strong>{stats ? stats.points : '—'}</strong>
-                <span>набрано баллов</span>
-              </li>
-              <li>
-                <strong className={`home-hero__sandbox home-hero__sandbox--${sandboxStatus}`}>
-                  <span className="status-dot" />
-                  {sandboxLabels[sandboxStatus] || sandboxStatus}
-                </strong>
-                <span>песочница</span>
-              </li>
-            </ul>
+          <p
+            className="home-hero-full__typed"
+            aria-label="Осваивайте сетевую безопасность на практике"
+          >
+            <TypewriterText segments={HERO_SEGMENTS} />
+          </p>
 
-            <p className="home-hero__hello">
-              <BoltIcon /> Привет, {displayName}. Продолжите с задания
-              {nextScenario ? ` «${nextScenario.title}»` : ''} или начните с любого
-              другого сценария.
-            </p>
+          <div className="home-hero-full__actions">
+            <Link className="btn btn--primary btn--large" to="/tasks">
+              Перейти к заданиям <ArrowRightIcon />
+            </Link>
+            <Link className="btn btn--ghost btn--large" to="/profile">
+              Личный кабинет
+            </Link>
           </div>
+        </div>
 
-          <div className="home-visual" aria-hidden="true">
-            <div className="radar">
-              <span className="radar__ring radar__ring--1" />
-              <span className="radar__ring radar__ring--2" />
-              <span className="radar__ring radar__ring--3" />
-              <span className="radar__cross radar__cross--x" />
-              <span className="radar__cross radar__cross--y" />
-              <span className="radar__sweep" />
-              <span className="radar__blip radar__blip--1" />
-              <span className="radar__blip radar__blip--2" />
-              <span className="radar__blip radar__blip--3" />
-              <span className="radar__core">target</span>
-            </div>
+        <div className="home-hero-full__cards">
+          {HERO_CARDS.map(({ index, icon: Icon, title, text, action, to }) => (
+            <Link className="hero-glass-card" to={to} key={title}>
+              <span className="hero-glass-card__top">
+                <span className="hero-glass-card__icon">
+                  <Icon />
+                </span>
+                <span className="hero-glass-card__index">{index}</span>
+              </span>
+              <h2>{title}</h2>
+              <p>{text}</p>
+              <span className="hero-glass-card__action">
+                {action} <ArrowRightIcon />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
 
-            <div className="home-visual__terminal">
-              <div className="home-visual__bar">
-                <span />
-                <span />
-                <span />
-                <em>student@securelab:~</em>
-              </div>
-              <pre>
-                <code>
-                  <span className="home-visual__prompt">$</span> nmap -sT target{'\n'}
-                  <span className="home-visual__dim">PORT     STATE  SERVICE</span>
-                  {'\n'}
-                  <span className="home-visual__ok">2222/tcp open   ssh</span>
-                  {'\n'}
-                  <span className="home-visual__ok">8080/tcp open   http</span>
-                  {'\n'}
-                  <span className="home-visual__ok">3306/tcp open   mysql</span>
-                  {'\n\n'}
-                  <span className="home-visual__prompt">$</span>{' '}
-                  <span className="home-visual__cursor" />
-                </code>
-              </pre>
-            </div>
-
-            <span className="home-visual__badge">
-              <ShieldIcon /> internal network · no internet
-            </span>
-          </div>
-        </section>
-
+      <main className="dashboard__main home-content">
         <section className="home-section">
           <header className="home-section__header">
-            <span className="panel__eyebrow">Что внутри</span>
             <h2>Всё для практики — в одном месте</h2>
             <p>
               Не нужно поднимать виртуальные машины и настраивать VPN. Песочница
@@ -218,7 +160,6 @@ export default function HomePage() {
 
         <section className="home-section">
           <header className="home-section__header">
-            <span className="panel__eyebrow">Как начать</span>
             <h2>Три шага до первого результата</h2>
           </header>
 
@@ -235,9 +176,6 @@ export default function HomePage() {
 
         <section className="home-cta">
           <div>
-            <span className="home-cta__eyebrow">
-              <ClockIcon /> Практика начинается здесь
-            </span>
             <h2>Готовы открыть первое задание?</h2>
             <p>
               Все сценарии доступны сразу. Прогресс, баллы и история попыток
@@ -253,10 +191,6 @@ export default function HomePage() {
             </Link>
           </div>
         </section>
-
-        <footer className="dashboard__footer">
-          SecureLab · изолированные песочницы, веб-терминал и автопроверка заданий
-        </footer>
       </main>
     </div>
   )
