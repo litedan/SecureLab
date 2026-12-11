@@ -262,8 +262,7 @@ def start_sandbox(user_id: int) -> dict:
             command=[
                 "/bin/sh",
                 "-c",
-                "cp /opt/securelab/bashrc /home/student/.bashrc "
-                "&& exec sleep infinity",
+                "cp /opt/securelab/bashrc /home/student/.bashrc && exec sleep infinity",
             ],
             name=f"securelab-sandbox-{user_id}",
             hostname="securelab",
@@ -289,9 +288,7 @@ def start_sandbox(user_id: int) -> dict:
         )
 
         if not _wait_until_running(sandbox):
-            raise SandboxUnavailable(
-                "Контейнер песочницы не запустился. Проверьте логи backend."
-            )
+            raise SandboxUnavailable("Контейнер песочницы не запустился. Проверьте логи backend.")
     except SandboxError:
         cleanup_user(user_id, client)
         raise

@@ -73,9 +73,7 @@ def cleanup_idle_sandboxes(*, force: bool = False) -> dict:
                 )
                 continue
             except Exception:  # pragma: no cover - защита фонового потока
-                logger.exception(
-                    "Ошибка очистки песочницы пользователя %s", session.user_id
-                )
+                logger.exception("Ошибка очистки песочницы пользователя %s", session.user_id)
                 continue
 
             session.stopped_at = now

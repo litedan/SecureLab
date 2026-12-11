@@ -12,8 +12,6 @@ import {
   ServerIcon,
   ShieldIcon,
   StopIcon,
-  TargetIcon,
-  TerminalIcon,
   TrashIcon,
   UserIcon,
 } from '../components/icons.jsx'

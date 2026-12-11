@@ -83,8 +83,7 @@ DEMO_SCENARIOS = [
         "slug": "http-headers",
         "title": "Анализ HTTP-заголовков",
         "summary": (
-            "Изучите HTTP-ответ учебного сервера и найдите служебный "
-            "заголовок X-SecureLab-Lesson."
+            "Изучите HTTP-ответ учебного сервера и найдите служебный заголовок X-SecureLab-Lesson."
         ),
         "description": HTTP_HEADERS_DESCRIPTION,
         "difficulty": "Начальный",
@@ -115,8 +114,7 @@ DEMO_SCENARIOS = [
         "slug": "service-banners",
         "title": "Баннеры сетевых сервисов",
         "summary": (
-            "Определите версии SSH и MySQL по баннерам, которые сервисы "
-            "выдают при подключении."
+            "Определите версии SSH и MySQL по баннерам, которые сервисы выдают при подключении."
         ),
         "description": SERVICE_BANNERS_DESCRIPTION,
         "difficulty": "Средний",

@@ -30,9 +30,7 @@ def test_scenario_detail(client, registered):
 def test_new_scenarios_have_check_scripts(client, registered):
     response = client.get("/api/scenarios")
 
-    scripts = {
-        item["slug"]: item["check_script"] for item in response.get_json()["scenarios"]
-    }
+    scripts = {item["slug"]: item["check_script"] for item in response.get_json()["scenarios"]}
     assert scripts["port-scan"].endswith("port_scan.sh")
     assert scripts["http-headers"].endswith("http_headers.sh")
     assert scripts["hidden-path"].endswith("hidden_path.sh")

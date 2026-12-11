@@ -1,0 +1,17 @@
+target-version = "py312"
+line-length = 100
+
+extend-exclude = [
+    ".venv",
+    "instance",
+]
+
+[lint]
+select = ["E", "F", "W", "I", "B"]
+ignore = ["E501"]
+
+[lint.isort]
+known-first-party = ["app"]
+
+[format]
+quote-style = "double"

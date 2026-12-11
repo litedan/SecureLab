@@ -46,9 +46,7 @@ class User(db.Model):
             "role": self.role,
             "avatar_url": f"/api/profile/avatar/{self.id}",
             "avatar_version": (
-                avatar.updated_at.isoformat()
-                if avatar is not None and avatar.updated_at
-                else None
+                avatar.updated_at.isoformat() if avatar is not None and avatar.updated_at else None
             ),
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }

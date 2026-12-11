@@ -8,9 +8,8 @@ from sqlalchemy import func, or_
 
 from ..extensions import db
 from ..models import SandboxSession, Scenario, Submission, User
-from ..services import janitor
+from ..services import janitor, sessions
 from ..services import sandbox as sandbox_service
-from ..services import sessions
 from ..utils.decorators import role_required
 
 admin_bp = Blueprint("admin", __name__)
@@ -44,9 +43,7 @@ def _scenario_admin_dict(scenario: Scenario) -> dict:
             "check_script": scenario.check_script,
             "order_index": scenario.order_index,
             "is_active": scenario.is_active,
-            "created_at": (
-                scenario.created_at.isoformat() if scenario.created_at else None
-            ),
+            "created_at": (scenario.created_at.isoformat() if scenario.created_at else None),
             "attempts": attempts,
             "solved": solved,
         }
@@ -102,11 +99,7 @@ def admin_stats():
             "scenario_title": title,
             "passed": submission.passed,
             "score": submission.score,
-            "created_at": (
-                submission.created_at.isoformat()
-                if submission.created_at
-                else None
-            ),
+            "created_at": (submission.created_at.isoformat() if submission.created_at else None),
         }
         for submission, email, title in recent_rows
     ]
@@ -131,12 +124,8 @@ def admin_stats():
                 "active_sessions": SandboxSession.query.filter(
                     SandboxSession.stopped_at.is_(None)
                 ).count(),
-                "idle_timeout_seconds": current_app.config[
-                    "SANDBOX_IDLE_TIMEOUT_SECONDS"
-                ],
-                "janitor_interval_seconds": current_app.config[
-                    "SANDBOX_JANITOR_INTERVAL_SECONDS"
-                ],
+                "idle_timeout_seconds": current_app.config["SANDBOX_IDLE_TIMEOUT_SECONDS"],
+                "janitor_interval_seconds": current_app.config["SANDBOX_JANITOR_INTERVAL_SECONDS"],
                 "janitor_enabled": current_app.config["SANDBOX_JANITOR_ENABLED"],
             },
             "recent_submissions": recent,
@@ -209,18 +198,14 @@ def admin_update_user(user_id: int):
             fields=fields,
         )
 
-    if user.id == current_user.id and (
-        new_role != "admin" or new_active is False
-    ):
+    if user.id == current_user.id and (new_role != "admin" or new_active is False):
         return _error(
             "Нельзя снять с себя роль администратора или отключить свой аккаунт",
             "self_protection",
             400,
         )
 
-    loses_admin = user.role == "admin" and (
-        new_role != "admin" or new_active is False
-    )
+    loses_admin = user.role == "admin" and (new_role != "admin" or new_active is False)
     if loses_admin and _active_admin_count() <= 1:
         return _error(
             "Нельзя оставить систему без активного администратора",
@@ -413,10 +398,11 @@ def admin_sandboxes():
 
     active_by_user = {item.user_id: item for item in sessions.active_sessions()}
     user_ids = set(active_by_user) | set(containers_by_user)
-    users = {
-        user.id: user
-        for user in User.query.filter(User.id.in_(user_ids)).all()
-    } if user_ids else {}
+    users = (
+        {user.id: user for user in User.query.filter(User.id.in_(user_ids)).all()}
+        if user_ids
+        else {}
+    )
 
     rows = []
     for user_id in sorted(user_ids):

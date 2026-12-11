@@ -1,6 +1,6 @@
 from .avatar import UserAvatar
-from .scenario import Scenario
 from .sandbox_session import SandboxSession
+from .scenario import Scenario
 from .submission import Submission
 from .token import TokenBlocklist
 from .user import User

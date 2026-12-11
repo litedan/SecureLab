@@ -47,8 +47,7 @@ class Config:
 
     CORS_ORIGINS = _csv(
         os.getenv("CORS_ORIGINS"),
-        "http://localhost:5173,http://127.0.0.1:5173,"
-        "http://localhost:8080,http://127.0.0.1:8080",
+        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://127.0.0.1:8080",
     )
 
     # --- Профиль ---
@@ -59,15 +58,9 @@ class Config:
     SANDBOX_MEMORY_LIMIT = os.getenv("SANDBOX_MEMORY_LIMIT", "256m")
     SANDBOX_CPU_LIMIT = os.getenv("SANDBOX_CPU_LIMIT", "0.5")
     TERMINAL_TOKEN_SECONDS = int(os.getenv("TERMINAL_TOKEN_SECONDS", "60"))
-    SANDBOX_IDLE_TIMEOUT_SECONDS = int(
-        os.getenv("SANDBOX_IDLE_TIMEOUT_SECONDS", "1800")
-    )
-    SANDBOX_JANITOR_INTERVAL_SECONDS = int(
-        os.getenv("SANDBOX_JANITOR_INTERVAL_SECONDS", "60")
-    )
-    SANDBOX_JANITOR_ENABLED = _as_bool(
-        os.getenv("SANDBOX_JANITOR_ENABLED"), True
-    )
+    SANDBOX_IDLE_TIMEOUT_SECONDS = int(os.getenv("SANDBOX_IDLE_TIMEOUT_SECONDS", "1800"))
+    SANDBOX_JANITOR_INTERVAL_SECONDS = int(os.getenv("SANDBOX_JANITOR_INTERVAL_SECONDS", "60"))
+    SANDBOX_JANITOR_ENABLED = _as_bool(os.getenv("SANDBOX_JANITOR_ENABLED"), True)
 
     # Первый администратор, создаваемый командой `flask init-db`.
     ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "")

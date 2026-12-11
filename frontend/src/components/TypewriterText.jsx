@@ -46,7 +46,7 @@ export default function TypewriterText({
       window.clearTimeout(start)
       window.clearInterval(interval)
     }
-  }, [fullText, speed, startDelay])
+  }, [fullText, reduceMotion, speed, startDelay])
 
   useEffect(() => {
     if (!done) return undefined

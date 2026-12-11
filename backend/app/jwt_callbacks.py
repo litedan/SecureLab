@@ -10,10 +10,7 @@ def register_jwt_callbacks(jwt) -> None:
         jti = jwt_payload.get("jti")
         if not jti:
             return False
-        return (
-            db.session.query(TokenBlocklist.id).filter_by(jti=jti).first()
-            is not None
-        )
+        return db.session.query(TokenBlocklist.id).filter_by(jti=jti).first() is not None
 
     @jwt.user_lookup_loader
     def load_user(_jwt_header, jwt_payload):

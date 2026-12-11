@@ -49,13 +49,9 @@ def _serialize_scenario(scenario: Scenario, user_id: int, with_history: bool = F
 @jwt_required()
 def list_scenarios():
     scenarios = (
-        Scenario.query.filter_by(is_active=True)
-        .order_by(Scenario.order_index, Scenario.id)
-        .all()
+        Scenario.query.filter_by(is_active=True).order_by(Scenario.order_index, Scenario.id).all()
     )
-    return jsonify(
-        scenarios=[_serialize_scenario(item, current_user.id) for item in scenarios]
-    )
+    return jsonify(scenarios=[_serialize_scenario(item, current_user.id) for item in scenarios])
 
 
 @scenarios_bp.get("/scenarios/<slug>")

@@ -46,9 +46,7 @@ def test_register_sets_http_only_cookies(client, student_payload):
     assert "samesite=lax" in refresh_cookie.lower()
     assert "path=/api/auth" in refresh_cookie.lower()
 
-    hint_cookie = next(
-        item for item in cookies if item.startswith("securelab_session=")
-    )
+    hint_cookie = next(item for item in cookies if item.startswith("securelab_session="))
     assert "HttpOnly" not in hint_cookie
     assert cookie_value(client, "securelab_session") == "1"
 

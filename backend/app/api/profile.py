@@ -27,7 +27,6 @@ def _detect_image(data: bytes) -> str | None:
     return None
 
 
-
 @profile_bp.get("/profile")
 @jwt_required()
 def profile():
@@ -76,11 +75,7 @@ def profile():
             "passed": submission.passed,
             "score": submission.score,
             "max_score": points_available,
-            "created_at": (
-                submission.created_at.isoformat()
-                if submission.created_at
-                else None
-            ),
+            "created_at": (submission.created_at.isoformat() if submission.created_at else None),
         }
         for submission, title, slug, points_available in recent_rows
     ]

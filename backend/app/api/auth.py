@@ -75,9 +75,7 @@ def _auth_response(user: User, status: int = 200):
 
     response = jsonify(
         user=user.to_dict(),
-        expires_in=int(
-            current_app.config["JWT_ACCESS_TOKEN_EXPIRES"].total_seconds()
-        ),
+        expires_in=int(current_app.config["JWT_ACCESS_TOKEN_EXPIRES"].total_seconds()),
     )
     set_access_cookies(response, access_token)
     set_refresh_cookies(response, refresh_token)

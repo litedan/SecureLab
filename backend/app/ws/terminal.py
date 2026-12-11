@@ -37,7 +37,7 @@ def _parse_resize(message: str) -> tuple[int, int] | None:
     if not message.startswith(RESIZE_PREFIX):
         return None
     try:
-        payload = json.loads(message[len(RESIZE_PREFIX):])
+        payload = json.loads(message[len(RESIZE_PREFIX) :])
     except ValueError:
         return None
     if not isinstance(payload, dict) or payload.get("type") != "resize":
@@ -129,9 +129,7 @@ def register_terminal_routes(sock) -> None:
         try:
             cols = _parse_dimension(request.args.get("cols"), DEFAULT_COLS, 500)
             rows = _parse_dimension(request.args.get("rows"), DEFAULT_ROWS, 200)
-            exec_id, stream = sandbox_service.open_terminal_stream(
-                user.id, cols=cols, rows=rows
-            )
+            exec_id, stream = sandbox_service.open_terminal_stream(user.id, cols=cols, rows=rows)
         except sandbox_service.SandboxError as exc:
             ws.send(f"{exc}\r\n")
             return

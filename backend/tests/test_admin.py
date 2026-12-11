@@ -64,9 +64,7 @@ def test_admin_cannot_demote_self(admin_client):
 def test_admin_user_validation(admin_client, registered):
     response = admin_client.get("/api/admin/users")
     student = next(
-        user
-        for user in response.get_json()["users"]
-        if user["email"] == "student@example.com"
+        user for user in response.get_json()["users"] if user["email"] == "student@example.com"
     )
 
     invalid = admin_client.patch(
@@ -114,9 +112,7 @@ def test_admin_scenario_crud(admin_client):
     assert updated.get_json()["scenario"]["is_active"] is False
 
     listed = admin_client.get("/api/admin/scenarios")
-    assert any(
-        item["id"] == scenario["id"] for item in listed.get_json()["scenarios"]
-    )
+    assert any(item["id"] == scenario["id"] for item in listed.get_json()["scenarios"])
 
     deleted = admin_client.delete(f"/api/admin/scenarios/{scenario['id']}")
     assert deleted.status_code == 204
@@ -142,9 +138,7 @@ def test_admin_scenario_validation(admin_client):
     assert "description" in fields
 
 
-def test_admin_lists_sessions_and_containers(
-    admin_client, registered, app, monkeypatch
-):
+def test_admin_lists_sessions_and_containers(admin_client, registered, app, monkeypatch):
     with app.app_context():
         student = User.query.filter_by(email="student@example.com").one()
         student_id = student.id
