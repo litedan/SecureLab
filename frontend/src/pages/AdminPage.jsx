@@ -510,7 +510,7 @@ export default function AdminPage() {
                 <section className="panel">
                   <header className="panel__header">
                     <div>
-                      <h2>Параметры janitor</h2>
+                      <h2>Параметры песочницы</h2>
                     </div>
                   </header>
                   <dl className="details-list">

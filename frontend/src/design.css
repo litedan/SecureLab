@@ -362,6 +362,19 @@ a.topbar__nav-item:hover {
   animation: fade-in 0.35s ease both;
 }
 
+/* На странице заданий заголовок появляется по словам, поэтому общий
+   fade у hero отключаем, чтобы не смешивать две анимации. */
+.hero.tasks-hero {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tasks-hero__word {
+    opacity: 1;
+    animation: none;
+  }
+}
+
 .home-hero,
 .profile-hero,
 .home-section,

@@ -582,6 +582,29 @@
   margin-bottom: 26px;
 }
 
+.tasks-hero__title {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.26em;
+}
+
+.tasks-hero__word {
+  display: inline-block;
+  opacity: 0;
+  animation: tasks-word-in 0.42s ease-out both;
+}
+
+@keyframes tasks-word-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .tasks-progress {
   display: flex;
   align-items: center;
@@ -591,6 +614,14 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 16px;
   background: rgba(12, 12, 15, 0.66);
+}
+
+/* Ширина зарезервирована, чтобы после загрузки данных блок прогресса
+   не расширялся и заголовок не переносился на другую строку. */
+@media (min-width: 861px) {
+  .tasks-progress {
+    min-width: 300px;
+  }
 }
 
 .tasks-progress__ring {
@@ -620,19 +651,24 @@
   font-weight: 720;
 }
 
-.tasks-progress div:last-child {
+.tasks-progress__text {
   display: grid;
   gap: 3px;
+  min-width: 132px;
 }
 
-.tasks-progress > div > strong {
+.tasks-progress__text strong {
   font-size: 13.5px;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
-.tasks-progress em {
+.tasks-progress__text em {
   color: var(--muted);
   font-size: 11px;
   font-style: normal;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
 .tasks-toolbar {

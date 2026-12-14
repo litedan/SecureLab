@@ -219,9 +219,9 @@ export default function TaskPage() {
 
       <main className="dashboard__main task-page">
         <nav className="task-page__nav" aria-label="Навигация">
-          <Link className="task-page__back" to="/">
+          <Link className="task-page__back" to="/tasks">
             <ArrowLeftIcon />
-            На главную
+            Все задания
           </Link>
         </nav>
 

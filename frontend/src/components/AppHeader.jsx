@@ -48,12 +48,10 @@ export default function AppHeader() {
 
         <div className="topbar__user">
           <Link
-            to={user.role === 'admin' ? '/admin' : '/profile'}
+            to="/profile"
             className="topbar__identity"
-            title={user.role === 'admin' ? 'Админ-панель' : 'Личный кабинет'}
-            aria-label={
-              user.role === 'admin' ? 'Перейти в админ-панель' : 'Перейти в личный кабинет'
-            }
+            title="Личный кабинет"
+            aria-label="Перейти в личный кабинет"
           >
             <UserAvatar user={user} className="avatar" />
             <span className="topbar__identity-text">

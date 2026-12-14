@@ -15,6 +15,8 @@ import {
   TargetIcon,
 } from '../components/icons.jsx'
 
+const HERO_WORDS = ['Четыре', 'направления', 'практики']
+
 const TRAINING_BLOCKS = [
   {
     id: 'recon',
@@ -129,7 +131,17 @@ export default function TasksPage() {
 
         <section className="hero tasks-hero">
           <div className="hero__text">
-            <h1>Четыре направления практики</h1>
+            <h1 className="tasks-hero__title">
+              {HERO_WORDS.map((word, index) => (
+                <span
+                  key={word}
+                  className="tasks-hero__word"
+                  style={{ animationDelay: `${index * 0.1}s` }}
+                >
+                  {word}
+                </span>
+              ))}
+            </h1>
             <p>
               От разведки сети до защиты данных. Первый блок уже доступен —
               начните с него, остальные появятся позже.
@@ -140,7 +152,7 @@ export default function TasksPage() {
             <div className="tasks-progress__ring" style={{ '--progress': `${progress}%` }}>
               <strong>{progress}%</strong>
             </div>
-            <div>
+            <div className="tasks-progress__text">
               <strong>
                 {solvedCount} из {scenarios.length || '—'} решено
               </strong>
