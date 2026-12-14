@@ -257,19 +257,21 @@ dd {
 .tag {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   padding: 3px 9px;
   border: 1px solid var(--border);
   border-radius: 999px;
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
+  line-height: 1;
   white-space: nowrap;
 }
 
 .tag svg {
   width: 12px;
   height: 12px;
+  flex-shrink: 0;
 }
 
 .tag--muted {
@@ -1173,6 +1175,12 @@ a.topbar__nav-item--muted:hover {
   flex-shrink: 0;
   margin-top: 1px;
   color: var(--accent);
+}
+
+.panel__hint-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .scenario {

@@ -13,7 +13,6 @@ const roleLabels = {
 const navItems = [
   { to: '/', label: 'Главная', end: true },
   { to: '/tasks', label: 'Задания' },
-  { to: '/profile', label: 'Кабинет' },
 ]
 
 export default function AppHeader() {
@@ -45,20 +44,17 @@ export default function AppHeader() {
               {item.label}
             </NavLink>
           ))}
-          {user.role === 'admin' ? (
-            <NavLink
-              to="/admin"
-              className={({ isActive }) =>
-                `topbar__nav-item ${isActive ? 'topbar__nav-item--active' : ''}`
-              }
-            >
-              Админка
-            </NavLink>
-          ) : null}
         </nav>
 
         <div className="topbar__user">
-          <Link to="/profile" className="topbar__identity" title="Личный кабинет">
+          <Link
+            to={user.role === 'admin' ? '/admin' : '/profile'}
+            className="topbar__identity"
+            title={user.role === 'admin' ? 'Админ-панель' : 'Личный кабинет'}
+            aria-label={
+              user.role === 'admin' ? 'Перейти в админ-панель' : 'Перейти в личный кабинет'
+            }
+          >
             <UserAvatar user={user} className="avatar" />
             <span className="topbar__identity-text">
               <strong>{user.full_name || 'Студент'}</strong>

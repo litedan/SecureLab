@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, getApiErrorMessage, getApiFieldErrors } from '../api/client.js'
 import AppHeader from '../components/AppHeader.jsx'
+import BackButton from '../components/BackButton.jsx'
 import {
   AlertIcon,
   CheckIcon,
@@ -354,6 +355,8 @@ export default function AdminPage() {
       <AppHeader />
 
       <main className="dashboard__main">
+        <BackButton />
+
         <section className="hero admin-hero">
           <div className="hero__text">
             <h1>Управление SecureLab</h1>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, getApiErrorMessage, getApiFieldErrors } from '../api/client.js'
 import AppHeader from '../components/AppHeader.jsx'
+import BackButton from '../components/BackButton.jsx'
 import FormField from '../components/FormField.jsx'
 import UserAvatar from '../components/UserAvatar.jsx'
 import {
@@ -332,6 +333,8 @@ export default function ProfilePage() {
       <AppHeader />
 
       <main className="dashboard__main">
+        <BackButton />
+
         <section className="profile-hero">
           <div className="profile-hero__identity">
             <UserAvatar

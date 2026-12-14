@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, getApiErrorMessage } from '../api/client.js'
 import AppHeader from '../components/AppHeader.jsx'
+import BackButton from '../components/BackButton.jsx'
 import {
   ArrowRightIcon,
   BoltIcon,
@@ -11,7 +12,6 @@ import {
   LockIcon,
   RefreshIcon,
   ScanIcon,
-  ServerIcon,
   TargetIcon,
 } from '../components/icons.jsx'
 
@@ -42,6 +42,14 @@ const TRAINING_BLOCKS = [
         tool: 'Dirb / Gobuster',
         summary: 'Разберите robots.txt и получите флаг из скрытого пути.',
         slug: 'hidden-path',
+      },
+      {
+        title: 'Анализ HTTP-заголовков',
+        tool: 'curl',
+        summary:
+          'Изучите ответ учебного веб-сервера и найдите служебный заголовок X-SecureLab-Lesson.',
+        slug: 'http-headers',
+        optional: true,
       },
       {
         title: 'Настройка базового Firewall',
@@ -111,13 +119,14 @@ export default function TasksPage() {
   const totalPoints = scenarios.reduce((sum, scenario) => sum + scenario.best_score, 0)
   const maxPoints = scenarios.reduce((sum, scenario) => sum + scenario.points, 0)
   const progress = scenarios.length ? Math.round((solvedCount / scenarios.length) * 100) : 0
-  const extraScenario = scenariosBySlug['http-headers']
 
   return (
     <div className="dashboard tasks-page">
       <AppHeader />
 
       <main className="dashboard__main">
+        <BackButton to="/" label="На главную" />
+
         <section className="hero tasks-hero">
           <div className="hero__text">
             <h1>Четыре направления практики</h1>
@@ -212,6 +221,9 @@ export default function TasksPage() {
                                 {step.team ? (
                                   <span className="tag tag--muted">{step.team}</span>
                                 ) : null}
+                                {step.optional ? (
+                                  <span className="tag tag--muted">Дополнительно</span>
+                                ) : null}
                                 {scenario?.solved ? (
                                   <span className="tag tag--success">
                                     <CheckIcon /> Решено
@@ -248,20 +260,6 @@ export default function TasksPage() {
                         )
                       })}
                     </ol>
-
-                    {extraScenario ? (
-                      <Link
-                        className="training-block__extra"
-                        to={`/tasks/${extraScenario.slug}`}
-                      >
-                        <ServerIcon />
-                        <span>{extraScenario.title}</span>
-                        <em>
-                          {extraScenario.solved ? 'Повторить' : 'Открыть'}
-                          <ArrowRightIcon />
-                        </em>
-                      </Link>
-                    ) : null}
                   </>
                 ) : (
                   <>

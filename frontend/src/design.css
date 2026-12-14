@@ -687,50 +687,6 @@ a.topbar__nav-item:hover {
   flex-shrink: 0;
 }
 
-.training-block__extra {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 14px;
-  padding: 13px 16px;
-  border: 1px dashed rgba(255, 255, 255, 0.11);
-  border-radius: 12px;
-  color: #a7b1c2;
-  font-size: 12.5px;
-  transition:
-    color 0.2s ease,
-    border-color 0.2s ease,
-    background 0.2s ease;
-}
-
-.training-block__extra svg {
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  color: #82b4ff;
-}
-
-.training-block__extra em {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-  color: #82b4ff;
-  font-style: normal;
-  font-weight: 600;
-}
-
-.training-block__extra em svg {
-  width: 14px;
-  height: 14px;
-}
-
-.training-block__extra:hover {
-  border-color: rgba(122, 167, 255, 0.38);
-  background: rgba(47, 123, 255, 0.06);
-  color: #ffffff;
-}
-
 .training-block__placeholder {
   display: grid;
   gap: 11px;
@@ -1295,14 +1251,6 @@ a.topbar__nav-item:hover {
   .training-step > .btn,
   .training-step__soon {
     margin-left: 32px;
-  }
-
-  .training-block__extra {
-    flex-wrap: wrap;
-  }
-
-  .training-block__extra em {
-    margin-left: 26px;
   }
 
   .home-hero-full {

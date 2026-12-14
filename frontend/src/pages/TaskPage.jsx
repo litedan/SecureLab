@@ -18,7 +18,6 @@ import {
   TargetIcon,
   TerminalIcon,
 } from '../components/icons.jsx'
-import { useAuth } from '../context/AuthContext.jsx'
 
 const sandboxStatusMap = {
   loading: { label: 'проверка…', className: 'tag--muted' },
@@ -109,7 +108,6 @@ function TaskDescription({ text }) {
 
 export default function TaskPage() {
   const { slug } = useParams()
-  const { user } = useAuth()
 
   const [scenario, setScenario] = useState(null)
   const [sandbox, setSandbox] = useState({ status: 'loading' })
@@ -221,11 +219,8 @@ export default function TaskPage() {
 
       <main className="dashboard__main task-page">
         <nav className="task-page__nav" aria-label="Навигация">
-          <Link className="task-page__back" to="/tasks">
+          <Link className="task-page__back" to="/">
             <ArrowLeftIcon />
-            Все задания
-          </Link>
-          <Link className="task-page__home" to="/">
             На главную
           </Link>
         </nav>
@@ -269,10 +264,6 @@ export default function TaskPage() {
             <div className="task-score__row">
               <span>Попыток</span>
               <strong>{scenario.attempts}</strong>
-            </div>
-            <div className="task-score__row">
-              <span>Ученик</span>
-              <strong>{user.full_name || user.email}</strong>
             </div>
           </div>
         </section>
@@ -356,7 +347,9 @@ export default function TaskPage() {
 
                 <p className="panel__hint">
                   <TerminalIcon />
-                  <SandboxHint slug={scenario.slug} />
+                  <span className="panel__hint-text">
+                    <SandboxHint slug={scenario.slug} />
+                  </span>
                 </p>
               </>
             ) : (
@@ -402,14 +395,13 @@ export default function TaskPage() {
             </header>
 
             <p className="task-check__description">
-              Bash-скрипт запускается внутри вашего контейнера, читает файл ответа
-              и сверяет его с эталоном сценария. Каждая попытка сохраняется в БД.
+              Проверка читает файл ответа внутри контейнера.
             </p>
 
             {!isRunning ? (
               <div className="task-check__empty">
                 <TerminalIcon />
-                <span>Сначала запустите песочницу — проверка выполняется внутри контейнера.</span>
+                <span>Сначала запустите песочницу.</span>
               </div>
             ) : null}
 
@@ -422,7 +414,7 @@ export default function TaskPage() {
                   <div>
                     <strong>{result.passed ? 'Задание выполнено' : 'Пока не получилось'}</strong>
                     <em>
-                      {result.score} / {scenario.points} баллов · сохранено в базе
+                      {result.score} / {scenario.points} баллов
                     </em>
                   </div>
                   <span className={`tag ${result.passed ? 'tag--success' : 'tag--danger'}`}>

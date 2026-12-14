@@ -68,12 +68,23 @@
 }
 
 .topbar__identity {
+  padding: 4px 8px;
+  margin: -4px -8px;
+  border: 1px solid transparent;
   border-radius: 12px;
-  transition: background 0.16s ease;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease;
 }
 
 .topbar__identity:hover {
+  border-color: rgba(122, 167, 255, 0.22);
   background: rgba(255, 255, 255, 0.05);
+}
+
+.topbar__identity:focus-visible {
+  outline: 2px solid rgba(122, 167, 255, 0.72);
+  outline-offset: 2px;
 }
 
 .panel,
@@ -1142,6 +1153,52 @@
   }
 }
 
+/* ---------- Кнопка возврата на страницах разделов ---------- */
+
+.page-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 7px 15px 7px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  appearance: none;
+  transition:
+    color 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+
+.page-back svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.16s ease;
+}
+
+.page-back:hover {
+  color: #fff;
+  border-color: rgba(47, 123, 255, 0.45);
+  background: rgba(47, 123, 255, 0.1);
+}
+
+.page-back:hover svg {
+  transform: translateX(-2px);
+}
+
+.page-back:focus-visible {
+  outline: 2px solid rgba(122, 167, 255, 0.72);
+  outline-offset: 2px;
+}
+
 /* ---------- Панель навигации задания ---------- */
 
 .task-page__nav {
@@ -1186,22 +1243,16 @@
   transform: translateX(-2px);
 }
 
-.task-page__home {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 550;
-  border-bottom: 1px dashed transparent;
-  transition:
-    color 0.16s ease,
-    border-color 0.16s ease;
-}
-
-.task-page__home:hover {
-  color: #fff;
-  border-bottom-color: rgba(47, 123, 255, 0.5);
+.task-page__back:focus-visible {
+  outline: 2px solid rgba(122, 167, 255, 0.72);
+  outline-offset: 2px;
 }
 
 @media (max-width: 640px) {
+  .page-back {
+    margin-bottom: 12px;
+  }
+
   .task-page__nav {
     margin-bottom: 12px;
   }
