@@ -12,15 +12,65 @@ def _csv(value: str | None, default: str) -> list[str]:
     return [item.strip() for item in (value or default).split(",") if item.strip()]
 
 
+# Значения из примеров/документации: с ними приложение отказывается стартовать,
+# пока явно не включён режим локальной разработки ALLOW_INSECURE_DEFAULTS.
+INSECURE_SECRET_KEYS = {
+    "dev-secret-change-me",
+    "dev-jwt-secret-change-me-min-32-bytes",
+}
+INSECURE_ADMIN_PASSWORDS = {"Admin12345"}
+
+
+def _database_url() -> str:
+    return os.getenv("DATABASE_URL", "sqlite:///securelab.db")
+
+
+def _engine_options(database_url: str) -> dict:
+    options: dict = {"pool_pre_ping": True, "pool_recycle": 280}
+    if database_url.startswith("postgresql"):
+        # Потоки Gunicorn (64 на воркер) делят один пул: запас под конкурентные
+        # запросы и WebSocket-обновления активности.
+        options.update({"pool_size": 20, "max_overflow": 20})
+    return options
+
+
+def validate_security_config(config) -> None:
+    """Не даёт запуститься с известными секретами по умолчанию."""
+    if config.get("TESTING") or config.get("ALLOW_INSECURE_DEFAULTS"):
+        return
+
+    insecure = []
+    secret_key = config.get("SECRET_KEY")
+    if not secret_key or secret_key in INSECURE_SECRET_KEYS:
+        insecure.append("SECRET_KEY")
+    jwt_secret_key = config.get("JWT_SECRET_KEY")
+    if not jwt_secret_key or jwt_secret_key in INSECURE_SECRET_KEYS:
+        insecure.append("JWT_SECRET_KEY")
+    admin_password = config.get("ADMIN_PASSWORD")
+    if admin_password and admin_password in INSECURE_ADMIN_PASSWORDS:
+        insecure.append("ADMIN_PASSWORD")
+
+    if insecure:
+        raise RuntimeError(
+            "Небезопасная конфигурация: задайте собственные значения для "
+            + ", ".join(insecure)
+            + ". Для локальной разработки допускается явный флаг "
+            "ALLOW_INSECURE_DEFAULTS=true."
+        )
+
+
 class Config:
     """Конфигурация приложения. Значения читаются из переменных окружения."""
+
+    # Явное разрешение запуска с dev-секретами (только для локальной разработки).
+    ALLOW_INSECURE_DEFAULTS = _as_bool(os.getenv("ALLOW_INSECURE_DEFAULTS"), False)
 
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-change-me")
 
     # Без DATABASE_URL используется SQLite — удобно для локальной разработки.
-    SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL", "sqlite:///securelab.db")
+    SQLALCHEMY_DATABASE_URI = _database_url()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True, "pool_recycle": 280}
+    SQLALCHEMY_ENGINE_OPTIONS = _engine_options(SQLALCHEMY_DATABASE_URI)
     AUTO_CREATE_DB = _as_bool(os.getenv("AUTO_CREATE_DB"), True)
 
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "dev-jwt-secret-change-me-min-32-bytes")
@@ -55,9 +105,11 @@ class Config:
 
     # --- Песочница ---
     SANDBOX_IMAGE = os.getenv("SANDBOX_IMAGE", "securelab/sandbox:latest")
+    TARGET_IMAGE = os.getenv("TARGET_IMAGE", "securelab/target:latest")
     SANDBOX_MEMORY_LIMIT = os.getenv("SANDBOX_MEMORY_LIMIT", "256m")
     SANDBOX_CPU_LIMIT = os.getenv("SANDBOX_CPU_LIMIT", "0.5")
     TERMINAL_TOKEN_SECONDS = int(os.getenv("TERMINAL_TOKEN_SECONDS", "60"))
+    TERMINAL_COOKIE_NAME = "securelab_terminal"
     SANDBOX_IDLE_TIMEOUT_SECONDS = int(os.getenv("SANDBOX_IDLE_TIMEOUT_SECONDS", "1800"))
     SANDBOX_JANITOR_INTERVAL_SECONDS = int(os.getenv("SANDBOX_JANITOR_INTERVAL_SECONDS", "60"))
     SANDBOX_JANITOR_ENABLED = _as_bool(os.getenv("SANDBOX_JANITOR_ENABLED"), True)

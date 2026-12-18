@@ -13,7 +13,11 @@ import docker
 from docker.errors import APIError, DockerException, ImageNotFound, NotFound
 from flask import current_app
 
+from .locks import LockBusy, user_lock
+
 logger = logging.getLogger(__name__)
+
+BUSY_MESSAGE = "Песочница уже запускается или останавливается. Повторите через несколько секунд."
 
 TARGET_ALIAS = "target"
 MANAGED_LABEL = "securelab.managed"
@@ -33,6 +37,10 @@ class SandboxUnavailable(SandboxError):
 
 class SandboxNotRunning(SandboxError):
     """У пользователя нет запущенной песочницы."""
+
+
+class SandboxBusy(SandboxError):
+    """Операция над песочницей пользователя уже выполняется."""
 
 
 def get_client():
@@ -74,7 +82,7 @@ def _network_filter(user_id: int) -> dict:
     return {"label": [f"{MANAGED_LABEL}=true", f"{OWNER_LABEL}={user_id}"]}
 
 
-def cleanup_user(user_id: int, client=None) -> None:
+def _cleanup_user_unlocked(user_id: int, client=None) -> None:
     """Удаляет все контейнеры и сети пользователя (идемпотентно)."""
     client = client or get_client()
 
@@ -106,6 +114,15 @@ def cleanup_user(user_id: int, client=None) -> None:
             continue
         except APIError:
             logger.warning("Не удалось удалить сеть %s", network.id, exc_info=True)
+
+
+def cleanup_user(user_id: int, client=None) -> None:
+    """Удаляет ресурсы пользователя, сериализуя операцию per-user блокировкой."""
+    try:
+        with user_lock(user_id):
+            _cleanup_user_unlocked(user_id, client)
+    except LockBusy as exc:
+        raise SandboxBusy(BUSY_MESSAGE) from exc
 
 
 def find_container(user_id: int, role: str):
@@ -200,22 +217,24 @@ def _wait_until_running(container, attempts: int = 20) -> bool:
     return False
 
 
-def start_sandbox(user_id: int) -> dict:
+def _start_sandbox_unlocked(user_id: int) -> dict:
     """Пересоздаёт песочницу пользователя и возвращает её статус."""
     client = get_client()
-    image = current_app.config["SANDBOX_IMAGE"]
+    sandbox_image = current_app.config["SANDBOX_IMAGE"]
+    target_image = current_app.config["TARGET_IMAGE"]
 
-    try:
-        client.images.get(image)
-    except ImageNotFound as exc:
-        raise SandboxUnavailable(
-            f"Образ песочницы «{image}» не найден. Выполните "
-            "`docker compose up --build`, чтобы собрать его."
-        ) from exc
-    except DockerException as exc:
-        raise SandboxUnavailable("Не удалось проверить образ песочницы.") from exc
+    for image in (sandbox_image, target_image):
+        try:
+            client.images.get(image)
+        except ImageNotFound as exc:
+            raise SandboxUnavailable(
+                f"Образ «{image}» не найден. Выполните "
+                "`docker compose up --build`, чтобы собрать образы песочницы и узла-цели."
+            ) from exc
+        except DockerException as exc:
+            raise SandboxUnavailable("Не удалось проверить образ песочницы.") from exc
 
-    cleanup_user(user_id, client)
+    _cleanup_user_unlocked(user_id, client)
 
     network = None
     try:
@@ -239,7 +258,7 @@ def start_sandbox(user_id: int) -> dict:
         )
 
         client.containers.run(
-            image=image,
+            image=target_image,
             command=["python3", "/opt/securelab/target.py"],
             name=f"securelab-target-{user_id}",
             hostname=TARGET_ALIAS,
@@ -258,7 +277,7 @@ def start_sandbox(user_id: int) -> dict:
         )
 
         sandbox = client.containers.run(
-            image=image,
+            image=sandbox_image,
             command=[
                 "/bin/sh",
                 "-c",
@@ -276,7 +295,9 @@ def start_sandbox(user_id: int) -> dict:
             },
             read_only=True,
             tmpfs={
-                "/home/student": "size=32m,uid=1000,gid=1000,mode=0700",
+                # 0755 нужен root-проверкам: при cap_drop ALL root не имеет
+                # CAP_DAC_OVERRIDE и должен иметь право пройти в /home/student.
+                "/home/student": "size=32m,uid=1000,gid=1000,mode=0755",
                 "/tmp": "size=16m,nosuid",
             },
             mem_limit=current_app.config["SANDBOX_MEMORY_LIMIT"],
@@ -290,14 +311,23 @@ def start_sandbox(user_id: int) -> dict:
         if not _wait_until_running(sandbox):
             raise SandboxUnavailable("Контейнер песочницы не запустился. Проверьте логи backend.")
     except SandboxError:
-        cleanup_user(user_id, client)
+        _cleanup_user_unlocked(user_id, client)
         raise
     except (APIError, DockerException, OSError) as exc:
         logger.exception("Sandbox start failed for user %s", user_id)
-        cleanup_user(user_id, client)
+        _cleanup_user_unlocked(user_id, client)
         raise SandboxUnavailable(f"Не удалось запустить песочницу: {exc}") from exc
 
     return get_status(user_id)
+
+
+def start_sandbox(user_id: int) -> dict:
+    """Запускает песочницу под per-user блокировкой."""
+    try:
+        with user_lock(user_id):
+            return _start_sandbox_unlocked(user_id)
+    except LockBusy as exc:
+        raise SandboxBusy(BUSY_MESSAGE) from exc
 
 
 def stop_sandbox(user_id: int) -> None:
@@ -328,6 +358,7 @@ def run_check(user_id: int, script_path: str) -> tuple[bool, str]:
         result = container.exec_run(
             cmd=["/bin/bash", script_path],
             workdir="/home/student",
+            user="root",
             demux=False,
         )
     except (APIError, DockerException) as exc:

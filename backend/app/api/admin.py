@@ -429,7 +429,10 @@ def admin_stop_sandbox(user_id: int):
     if user is None:
         return _error("Пользователь не найден", "user_not_found", 404)
 
-    sandbox_service.cleanup_user(user_id)
+    try:
+        sandbox_service.cleanup_user(user_id)
+    except sandbox_service.SandboxBusy as exc:
+        return _error(str(exc), "sandbox_busy", 409)
     sessions.mark_stopped(user_id)
     return "", 204
 

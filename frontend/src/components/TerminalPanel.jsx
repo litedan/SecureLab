@@ -99,12 +99,11 @@ export default function TerminalPanel() {
     async function connect() {
       try {
         fit()
-        const { data } = await api.post('/sandbox/terminal-token')
+        await api.post('/sandbox/terminal-token')
         if (disposed) return
 
         const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws'
         const params = new URLSearchParams({
-          token: data.token,
           cols: String(term.cols),
           rows: String(term.rows),
         })

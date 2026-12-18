@@ -1,0 +1,18 @@
+FROM alpine:3.20
+
+RUN apk add --no-cache python3 \
+    && adduser -D -u 1000 -s /bin/sh student \
+    && mkdir -p /opt/securelab /home/student \
+    && chown -R student:student /home/student
+
+# Учебный узел-цель запускается отдельным контейнером только во внутренней
+# сети песочницы. Студенческий образ не содержит target.py.
+COPY target.py /opt/securelab/target.py
+
+RUN sed -i 's/\r$//' /opt/securelab/target.py \
+    && chmod 644 /opt/securelab/target.py
+
+USER student
+WORKDIR /home/student
+
+CMD ["python3", "/opt/securelab/target.py"]

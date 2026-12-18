@@ -65,7 +65,7 @@ def cleanup_idle_sandboxes(*, force: bool = False) -> dict:
         for session in stale:
             try:
                 sandbox_service.cleanup_user(session.user_id)
-            except sandbox_service.SandboxUnavailable as exc:
+            except (sandbox_service.SandboxBusy, sandbox_service.SandboxUnavailable) as exc:
                 logger.warning(
                     "Не удалось очистить песочницу пользователя %s: %s",
                     session.user_id,

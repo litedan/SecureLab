@@ -49,6 +49,19 @@ def register_jwt_callbacks(jwt) -> None:
     def revoked_token(_jwt_header, _jwt_payload):
         return {"message": "Токен был отозван", "code": "token_revoked"}, 401
 
+    @jwt.token_verification_loader
+    def verify_token(_jwt_header, jwt_payload):
+        # Терминальный тикет (scope=terminal) действует только на /ws/terminal,
+        # где проверяется вручную. На обычных API-эндпоинтах он запрещён.
+        return jwt_payload.get("scope") != "terminal"
+
+    @jwt.token_verification_failed_loader
+    def token_verification_failed(_jwt_header, _jwt_payload):
+        return {
+            "message": "Этот токен нельзя использовать для данного запроса",
+            "code": "token_scope_invalid",
+        }, 401
+
     @jwt.needs_fresh_token_loader
     def fresh_token_required(_jwt_header, _jwt_payload):
         return {"message": "Требуется повторный вход", "code": "fresh_token_required"}, 401
