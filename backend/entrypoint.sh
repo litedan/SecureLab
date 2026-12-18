@@ -33,7 +33,7 @@ exec $RUN gunicorn \
     --bind 0.0.0.0:5000 \
     --workers "${GUNICORN_WORKERS:-2}" \
     --worker-class "${GUNICORN_WORKER_CLASS:-gthread}" \
-    --threads "${GUNICORN_THREADS:-8}" \
+    --threads "${GUNICORN_THREADS:-64}" \
     --access-logfile - \
     --error-logfile - \
     wsgi:app

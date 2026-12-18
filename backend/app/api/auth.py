@@ -28,6 +28,16 @@ def _json() -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def _request_token(cookie_name: str) -> str:
+    """Достаёт access-токен из Authorization-заголовка или cookie."""
+    header = request.headers.get("Authorization", "").strip()
+    if header:
+        parts = header.split()
+        if len(parts) == 2 and parts[0].lower() == "bearer":
+            return parts[1]
+    return request.cookies.get(cookie_name) or ""
+
+
 def _revoke_token(jti: str | None, token_type: str) -> None:
     if not jti:
         return
@@ -183,10 +193,26 @@ def refresh():
 
 
 @auth_bp.post("/logout")
-@jwt_required()
 def logout():
-    payload = get_jwt()
-    _revoke_token(payload.get("jti"), payload.get("type", "access"))
+    # Logout не должен зависеть от срока жизни access-токена: браузер может
+    # прислать отсутствующий/просроченный access и валидный refresh-cookie.
+    access_token = _request_token(current_app.config["JWT_ACCESS_COOKIE_NAME"])
+    if access_token:
+        try:
+            payload = decode_token(access_token, allow_expired=True)
+        except Exception:
+            payload = None
+        if payload and payload.get("type") == "access":
+            _revoke_token(payload.get("jti"), "access")
+
+    terminal_token = request.cookies.get(current_app.config["TERMINAL_COOKIE_NAME"])
+    if terminal_token:
+        try:
+            terminal_payload = decode_token(terminal_token, allow_expired=True)
+        except Exception:
+            terminal_payload = None
+        if terminal_payload and terminal_payload.get("scope") == "terminal":
+            _revoke_token(terminal_payload.get("jti"), "access")
 
     refresh_candidates = []
     cookie_refresh = request.cookies.get(current_app.config["JWT_REFRESH_COOKIE_NAME"])
@@ -199,9 +225,9 @@ def logout():
 
     for refresh_token in refresh_candidates:
         try:
-            decoded = decode_token(refresh_token)
+            decoded = decode_token(refresh_token, allow_expired=True)
         except Exception:
-            # Невалидный refresh-токен просто игнорируем: access всё равно отозван.
+            # Невалидный refresh-токен игнорируем: cookie всё равно удалим.
             continue
         if decoded.get("type") == "refresh":
             _revoke_token(decoded.get("jti"), "refresh")
@@ -210,6 +236,10 @@ def logout():
 
     response = current_app.response_class(status=204)
     unset_jwt_cookies(response)
+    response.delete_cookie(
+        current_app.config["TERMINAL_COOKIE_NAME"],
+        path="/ws/terminal",
+    )
     _session_hint(response, delete=True)
     return response
 

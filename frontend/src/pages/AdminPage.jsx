@@ -32,7 +32,6 @@ const EMPTY_SCENARIO = {
   difficulty: 'Начальный',
   category: 'Сеть',
   estimated_minutes: 10,
-  points: 100,
   target_host: 'target',
   check_script: '/opt/securelab/check.sh',
   order_index: 0,
@@ -222,7 +221,6 @@ export default function AdminPage() {
       difficulty: scenario.difficulty,
       category: scenario.category,
       estimated_minutes: scenario.estimated_minutes,
-      points: scenario.points,
       target_host: scenario.target_host,
       check_script: scenario.check_script,
       order_index: scenario.order_index,
@@ -485,11 +483,13 @@ export default function AdminPage() {
                             <td>{submission.scenario_title}</td>
                             <td>
                               <span
-                                className={`tag ${
-                                  submission.passed ? 'tag--success' : 'tag--danger'
+                                className={`status-text ${
+                                  submission.passed
+                                    ? 'status-text--success'
+                                    : 'status-text--muted'
                                 }`}
                               >
-                                {submission.passed ? 'PASS' : 'FAIL'} · {submission.score}
+                                {submission.passed ? 'Решено' : 'Не решено'}
                               </span>
                             </td>
                             <td>{formatDateTime(submission.created_at)}</td>
@@ -821,16 +821,6 @@ export default function AdminPage() {
                       />
                     </label>
                     <label className="admin-field">
-                      <span>Баллов</span>
-                      <input
-                        className="admin-input"
-                        type="number"
-                        min="0"
-                        value={scenarioForm.points}
-                        onChange={updateScenarioField('points')}
-                      />
-                    </label>
-                    <label className="admin-field">
                       <span>Target host</span>
                       <input
                         className="admin-input"
@@ -908,8 +898,7 @@ export default function AdminPage() {
                           <td>
                             {scenario.category}
                             <em className="admin-table__sub">
-                              {scenario.difficulty} · {scenario.estimated_minutes} мин ·{' '}
-                              {scenario.points} б.
+                              {scenario.difficulty} · {scenario.estimated_minutes} мин
                             </em>
                           </td>
                           <td>

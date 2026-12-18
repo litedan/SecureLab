@@ -111,7 +111,7 @@ def register_terminal_routes(sock) -> None:
             ws.send("Доступ к терминалу запрещён для этого Origin.\r\n")
             return
 
-        token = request.args.get("token", "")
+        token = request.cookies.get(current_app.config["TERMINAL_COOKIE_NAME"], "")
         user, error = _authenticate(token) if token else (None, "Не передан токен терминала.")
         if error:
             ws.send(f"{error}\r\n")

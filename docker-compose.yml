@@ -24,20 +24,22 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-securelab}:${POSTGRES_PASSWORD:-securelab}@db:5432/${POSTGRES_DB:-securelab}
-      SECRET_KEY: ${SECRET_KEY:-dev-secret-change-me}
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-jwt-secret-change-me-min-32-bytes}
+      ALLOW_INSECURE_DEFAULTS: ${ALLOW_INSECURE_DEFAULTS:-false}
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set JWT_SECRET_KEY in .env}
       JWT_ACCESS_TOKEN_MINUTES: ${JWT_ACCESS_TOKEN_MINUTES:-15}
       JWT_REFRESH_TOKEN_DAYS: ${JWT_REFRESH_TOKEN_DAYS:-7}
       JWT_COOKIE_SECURE: ${JWT_COOKIE_SECURE:-false}
       JWT_COOKIE_SAMESITE: ${JWT_COOKIE_SAMESITE:-Lax}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://127.0.0.1:8080}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@securelab.local}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin12345}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
       ADMIN_FULL_NAME: ${ADMIN_FULL_NAME:-Администратор SecureLab}
       GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
-      GUNICORN_THREADS: ${GUNICORN_THREADS:-8}
+      GUNICORN_THREADS: ${GUNICORN_THREADS:-64}
       GUNICORN_WORKER_CLASS: ${GUNICORN_WORKER_CLASS:-gthread}
       SANDBOX_IMAGE: ${SANDBOX_IMAGE:-securelab/sandbox:latest}
+      TARGET_IMAGE: ${TARGET_IMAGE:-securelab/target:latest}
       SANDBOX_MEMORY_LIMIT: ${SANDBOX_MEMORY_LIMIT:-256m}
       SANDBOX_CPU_LIMIT: ${SANDBOX_CPU_LIMIT:-0.5}
       TERMINAL_TOKEN_SECONDS: ${TERMINAL_TOKEN_SECONDS:-60}
@@ -74,10 +76,13 @@ services:
   sandbox-builder:
     image: docker:27-cli
     restart: "no"
+    environment:
+      SANDBOX_IMAGE: ${SANDBOX_IMAGE:-securelab/sandbox:latest}
+      TARGET_IMAGE: ${TARGET_IMAGE:-securelab/target:latest}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./sandbox:/sandbox:ro
-    command: ["build", "-t", "${SANDBOX_IMAGE:-securelab/sandbox:latest}", "/sandbox"]
+    command: ["sh", "/sandbox/build.sh"]
 
   frontend:
     build:

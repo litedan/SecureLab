@@ -182,3 +182,45 @@ def test_logout_revokes_access_and_refresh(client, registered):
     refresh_response = client.post("/api/auth/refresh", headers=bearer(refresh))
     assert refresh_response.status_code == 401
     assert refresh_response.get_json()["code"] == "token_revoked"
+
+
+def test_logout_works_with_expired_access_token(client, registered, app):
+    from datetime import timedelta
+
+    from flask_jwt_extended import create_access_token
+
+    from app.models import User
+
+    refresh = cookie_value(client, "securelab_refresh")
+    assert refresh
+    client.delete_cookie("securelab_access", path="/")
+    assert cookie_value(client, "securelab_access") is None
+
+    with app.app_context():
+        user = User.query.filter_by(email="student@example.com").one()
+        expired_access = create_access_token(
+            identity=str(user.id),
+            expires_delta=timedelta(seconds=-1),
+        )
+
+    response = client.post("/api/auth/logout", headers=bearer(expired_access))
+    assert response.status_code == 204
+    assert cookie_value(client, "securelab_refresh") in (None, "")
+
+    reuse = client.post("/api/auth/refresh", headers=bearer(refresh))
+    assert reuse.status_code == 401
+    assert reuse.get_json()["code"] == "token_revoked"
+
+
+def test_logout_without_access_token_revokes_refresh_cookie(client, registered):
+    refresh = cookie_value(client, "securelab_refresh")
+    assert refresh
+    client.delete_cookie("securelab_access", path="/")
+
+    response = client.post("/api/auth/logout")
+
+    assert response.status_code == 204
+    assert cookie_value(client, "securelab_refresh") in (None, "")
+    reuse = client.post("/api/auth/refresh", headers=bearer(refresh))
+    assert reuse.status_code == 401
+    assert reuse.get_json()["code"] == "token_revoked"

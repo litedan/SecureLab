@@ -208,6 +208,24 @@ def test_admin_can_stop_sandbox(admin_client, registered, app, monkeypatch):
         assert session.stopped_at is not None
 
 
+def test_admin_stop_sandbox_busy_returns_409(admin_client, registered, app, monkeypatch):
+    import app.api.admin as admin_api
+    from app.services.sandbox import SandboxBusy
+
+    with app.app_context():
+        student_id = User.query.filter_by(email="student@example.com").one().id
+
+    def raise_busy(_user_id):
+        raise SandboxBusy("Песочница уже запускается или останавливается.")
+
+    monkeypatch.setattr(admin_api.sandbox_service, "cleanup_user", raise_busy)
+
+    response = admin_client.post(f"/api/admin/sandboxes/{student_id}/stop")
+
+    assert response.status_code == 409
+    assert response.get_json()["code"] == "sandbox_busy"
+
+
 def test_admin_cleanup_can_force(admin_client, monkeypatch):
     import app.api.admin as admin_api
 

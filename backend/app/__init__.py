@@ -9,7 +9,7 @@ from .api.profile import profile_bp
 from .api.sandbox import sandbox_bp
 from .api.scenarios import scenarios_bp
 from .cli import register_cli
-from .config import Config
+from .config import Config, validate_security_config
 from .errors import register_error_handlers
 from .extensions import cors, db, jwt, sock
 from .jwt_callbacks import register_jwt_callbacks
@@ -20,6 +20,7 @@ from .ws.terminal import register_terminal_routes
 def create_app(config_class=Config) -> Flask:
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_class)
+    validate_security_config(app.config)
     app.json.ensure_ascii = False
 
     os.makedirs(app.instance_path, exist_ok=True)

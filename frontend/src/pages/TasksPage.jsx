@@ -5,17 +5,10 @@ import AppHeader from '../components/AppHeader.jsx'
 import BackButton from '../components/BackButton.jsx'
 import {
   ArrowRightIcon,
-  BoltIcon,
-  CheckIcon,
   ClockIcon,
-  EyeIcon,
-  LockIcon,
   RefreshIcon,
-  ScanIcon,
   TargetIcon,
 } from '../components/icons.jsx'
-
-const HERO_WORDS = ['Четыре', 'направления', 'практики']
 
 const TRAINING_BLOCKS = [
   {
@@ -23,7 +16,6 @@ const TRAINING_BLOCKS = [
     index: '01',
     title: 'Сетевой разведчик',
     subtitle: 'Основы сканирования',
-    icon: ScanIcon,
     available: true,
     goal: 'Научиться собирать информацию о сети и находить уязвимости до перехода к активным действиям.',
     steps: [
@@ -66,21 +58,18 @@ const TRAINING_BLOCKS = [
     index: '02',
     title: 'Сетевые атаки',
     subtitle: 'Red Team',
-    icon: BoltIcon,
   },
   {
     id: 'web',
     index: '03',
     title: 'Веб-безопасность',
     subtitle: 'Уязвимости приложений',
-    icon: EyeIcon,
   },
   {
     id: 'crypto',
     index: '04',
     title: 'Криптография и защита данных',
     subtitle: 'Blue Team',
-    icon: LockIcon,
   },
 ]
 
@@ -118,8 +107,6 @@ export default function TasksPage() {
   )
 
   const solvedCount = scenarios.filter((scenario) => scenario.solved).length
-  const totalPoints = scenarios.reduce((sum, scenario) => sum + scenario.best_score, 0)
-  const maxPoints = scenarios.reduce((sum, scenario) => sum + scenario.points, 0)
   const progress = scenarios.length ? Math.round((solvedCount / scenarios.length) * 100) : 0
 
   return (
@@ -131,17 +118,7 @@ export default function TasksPage() {
 
         <section className="hero tasks-hero">
           <div className="hero__text">
-            <h1 className="tasks-hero__title">
-              {HERO_WORDS.map((word, index) => (
-                <span
-                  key={word}
-                  className="tasks-hero__word"
-                  style={{ animationDelay: `${index * 0.1}s` }}
-                >
-                  {word}
-                </span>
-              ))}
-            </h1>
+            <h1 className="tasks-hero__title">Четыре направления практики</h1>
             <p>
               От разведки сети до защиты данных. Первый блок уже доступен —
               начните с него, остальные появятся позже.
@@ -156,9 +133,6 @@ export default function TasksPage() {
               <strong>
                 {solvedCount} из {scenarios.length || '—'} решено
               </strong>
-              <em>
-                {totalPoints} / {maxPoints} баллов
-              </em>
             </div>
             <button
               type="button"
@@ -181,8 +155,6 @@ export default function TasksPage() {
 
         <div className="training-blocks">
           {TRAINING_BLOCKS.map((block) => {
-            const BlockIcon = block.icon
-
             return (
               <article
                 className={`training-block ${
@@ -191,18 +163,15 @@ export default function TasksPage() {
                 key={block.id}
               >
                 <header className="training-block__header">
-                  <span className="training-block__icon">
-                    <BlockIcon />
-                  </span>
                   <div className="training-block__heading">
                     <span className="training-block__index">{block.index}</span>
                     <h2>{block.title}</h2>
                     <p>{block.subtitle}</p>
                   </div>
                   {block.available ? (
-                    <span className="tag tag--success">Доступен</span>
+                    <span className="status-text status-text--success">Доступен</span>
                   ) : (
-                    <span className="tag tag--muted">Скоро</span>
+                    <span className="status-text status-text--muted">Скоро</span>
                   )}
                 </header>
 
@@ -231,15 +200,15 @@ export default function TasksPage() {
                               <div className="training-step__head">
                                 <h3>{step.title}</h3>
                                 {step.team ? (
-                                  <span className="tag tag--muted">{step.team}</span>
+                                  <span className="status-text status-text--muted">{step.team}</span>
                                 ) : null}
                                 {step.optional ? (
-                                  <span className="tag tag--muted">Дополнительно</span>
+                                  <span className="status-text status-text--muted">
+                                    Дополнительно
+                                  </span>
                                 ) : null}
                                 {scenario?.solved ? (
-                                  <span className="tag tag--success">
-                                    <CheckIcon /> Решено
-                                  </span>
+                                  <span className="status-text status-text--success">Решено</span>
                                 ) : null}
                               </div>
                               <p>{step.summary}</p>
@@ -249,9 +218,6 @@ export default function TasksPage() {
                                   <>
                                     <span>
                                       <ClockIcon /> {scenario.estimated_minutes} мин
-                                    </span>
-                                    <span>
-                                      <BoltIcon /> {scenario.points} баллов
                                     </span>
                                   </>
                                 ) : null}
@@ -266,7 +232,9 @@ export default function TasksPage() {
                                 <ArrowRightIcon />
                               </Link>
                             ) : (
-                              <span className="tag tag--muted training-step__soon">Скоро</span>
+                              <span className="status-text status-text--muted training-step__soon">
+                                Скоро
+                              </span>
                             )}
                           </li>
                         )

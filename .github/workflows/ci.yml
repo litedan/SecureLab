@@ -83,3 +83,6 @@ jobs:
 
       - name: Build sandbox image
         run: docker build -t securelab-sandbox:ci ./sandbox
+
+      - name: Build target image
+        run: docker build -f ./sandbox/Dockerfile.target -t securelab-target:ci ./sandbox

@@ -18,7 +18,10 @@ def sandbox_status():
 @sandbox_bp.post("/sandbox/start")
 @jwt_required()
 def sandbox_start():
-    status = sandbox_service.start_sandbox(current_user.id)
+    try:
+        status = sandbox_service.start_sandbox(current_user.id)
+    except sandbox_service.SandboxBusy as exc:
+        return jsonify(message=str(exc), code="sandbox_busy"), 409
     sessions.touch(
         current_user.id,
         sandbox_name=f"securelab-sandbox-{current_user.id}",
@@ -29,9 +32,17 @@ def sandbox_start():
 @sandbox_bp.post("/sandbox/stop")
 @jwt_required()
 def sandbox_stop():
-    sandbox_service.stop_sandbox(current_user.id)
+    try:
+        sandbox_service.stop_sandbox(current_user.id)
+    except sandbox_service.SandboxBusy as exc:
+        return jsonify(message=str(exc), code="sandbox_busy"), 409
     sessions.mark_stopped(current_user.id)
-    return "", 204
+    response = current_app.response_class(status=204)
+    response.delete_cookie(
+        current_app.config["TERMINAL_COOKIE_NAME"],
+        path="/ws/terminal",
+    )
+    return response
 
 
 @sandbox_bp.post("/sandbox/terminal-token")
@@ -47,4 +58,16 @@ def terminal_token():
         additional_claims={"scope": "terminal"},
         expires_delta=timedelta(seconds=expires_in),
     )
-    return jsonify(token=token, expires_in=expires_in)
+    # Тикет передаётся только в httpOnly-cookie с узким путём WebSocket:
+    # он не попадает в URL, логи Nginx и JavaScript.
+    response = jsonify(expires_in=expires_in)
+    response.set_cookie(
+        current_app.config["TERMINAL_COOKIE_NAME"],
+        token,
+        max_age=expires_in,
+        path="/ws/terminal",
+        httponly=True,
+        secure=current_app.config["JWT_COOKIE_SECURE"],
+        samesite=current_app.config["JWT_COOKIE_SAMESITE"],
+    )
+    return response

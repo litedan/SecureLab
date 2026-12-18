@@ -68,7 +68,9 @@ SecureLab/
 │   ├── nginx.conf          # проксирование /api и /ws
 │   └── vite.config.js
 ├── sandbox/
-│   ├── Dockerfile          # образ песочницы и учебного узла
+│   ├── Dockerfile          # образ песочницы студента (без target.py и ответов)
+│   ├── Dockerfile.target   # отдельный образ учебного узла target
+│   ├── build.sh            # сборка обоих образов
 │   ├── target.py           # target: SSH 2222, HTTP 8080, MySQL 3306
 │   ├── checks/             # port_scan, http_headers, hidden_path, service_banners
 │   ├── check.sh            # совместимость: проверка портов
@@ -114,8 +116,11 @@ Copy-Item .env.example .env
 cp .env.example .env
 ```
 
-Откройте `.env` и замените как минимум `SECRET_KEY`, `JWT_SECRET_KEY`,
-`POSTGRES_PASSWORD` и `ADMIN_PASSWORD`. Стойкий секрет можно сгенерировать так:
+Откройте `.env` и заполните как минимум `SECRET_KEY`, `JWT_SECRET_KEY`,
+`ADMIN_PASSWORD` (а также смените `POSTGRES_PASSWORD`): пустые значения из
+`.env.example` не дадут запустить Compose. Для локальной разработки можно явно
+поставить `ALLOW_INSECURE_DEFAULTS=true` и оставить dev-значения. Стойкий
+секрет можно сгенерировать так:
 
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(48))"
@@ -132,8 +137,8 @@ docker compose up --build -d
 Что происходит по порядку:
 
 1. `db` (PostgreSQL 16) проходит healthcheck;
-2. `sandbox-builder` собирает образ `securelab/sandbox:latest`;
-3. `backend` применяет схему БД, создаёт администратора и стартует Gunicorn;
+2. `sandbox-builder` собирает образы `securelab/sandbox:latest` и `securelab/target:latest`;
+3. `backend` проверяет секреты, применяет схему БД, создаёт администратора и стартует Gunicorn;
 4. `frontend` (Nginx) начинает отдавать интерфейс.
 
 ### 3. Проверить и открыть
@@ -147,9 +152,9 @@ curl http://localhost:8080/api/health
 > В Windows PowerShell `curl` — это алиас `Invoke-WebRequest`; пишите `curl.exe`,
 > если нужны флаги из примеров ниже.
 
-Откройте <http://localhost:8080> и войдите администратором
-`admin@securelab.local` / `Admin12345` (или данными из `.env`).
-Новые пользователи через регистрацию получают роль **student**.
+Откройте <http://localhost:8080> и войдите администратором с данными из `.env`
+(`ADMIN_EMAIL` / `ADMIN_PASSWORD`). Новые пользователи через регистрацию
+получают роль **student**.
 
 ### Остановка и очистка
 
@@ -257,9 +262,11 @@ docker compose run --rm sandbox-builder
 - ограничение числа процессов (`pids_limit`);
 - запуск от непривилегированного пользователя `student` (uid 1000).
 
-Проверка задания выполняется внутри контейнера песочницы от имени `student`
-через `docker exec`, поэтому студент не может подменить проверочный скрипт:
-он находится в read-only части образа (`/opt/securelab/checks/*.sh`).
+Проверка задания выполняется внутри контейнера песочницы через `docker exec`
+от имени `root`: скрипты лежат в read-only части образа и доступны только root
+(`chmod 700`), поэтому пользователь `student` не может их прочитать. Ожидаемые
+ответы и `target.py` не входят в студенческий образ: узел-цель собирается из
+отдельного `sandbox/Dockerfile.target` в образ `securelab/target:latest`.
 
 > ⚠️ Монтирование `/var/run/docker.sock` даёт backend права уровня root на хосте.
 > Это осознанный компромисс MVP: backend — доверенный компонент, а сам сокет
@@ -303,7 +310,7 @@ echo "ПОРТ1 ПОРТ2 ПОРТ3" > /home/student/answer.txt
 | POST | `/api/auth/register` | публично | Регистрация студента, устанавливает cookie |
 | POST | `/api/auth/login` | публично | Вход по email и паролю, устанавливает cookie |
 | POST | `/api/auth/refresh` | refresh JWT | Ротация пары токенов в cookie |
-| POST | `/api/auth/logout` | access JWT | Отзыв токенов и удаление cookie |
+| POST | `/api/auth/logout` | access JWT или refresh-cookie | Отзыв токенов и удаление cookie (работает и с истёкшим access) |
 | GET | `/api/auth/me` | access JWT | Текущий пользователь |
 | GET | `/api/scenarios` | access JWT | Список сценариев с прогрессом |
 | GET | `/api/scenarios/<slug>` | access JWT | Сценарий, инструкция и история попыток |
@@ -312,7 +319,7 @@ echo "ПОРТ1 ПОРТ2 ПОРТ3" > /home/student/answer.txt
 | GET | `/api/sandbox` | access JWT | Статус песочницы: `stopped`/`running`/`unavailable` |
 | POST | `/api/sandbox/start` | access JWT | Создать/пересоздать песочницу |
 | POST | `/api/sandbox/stop` | access JWT | Удалить контейнеры и сеть пользователя |
-| POST | `/api/sandbox/terminal-token` | access JWT | Одноразовый тикет для WebSocket-терминала |
+| POST | `/api/sandbox/terminal-token` | access JWT | Ставит httpOnly-cookie с тикетом WebSocket-терминала |
 | GET | `/api/admin/stats` | admin | Сводная статистика и последние попытки |
 | GET | `/api/admin/users` | admin | Список пользователей и их прогресс |
 | PATCH | `/api/admin/users/<id>` | admin | Роль, имя, включение/отключение аккаунта |
@@ -327,24 +334,28 @@ echo "ПОРТ1 ПОРТ2 ПОРТ3" > /home/student/answer.txt
 ### WebSocket-терминал
 
 ```
-ws://<host>/ws/terminal?token=<terminal-ticket>&cols=<cols>&rows=<rows>
+ws://<host>/ws/terminal?cols=<cols>&rows=<rows>
 ```
 
-- Тикет — access-JWT со `scope: terminal`, живёт `TERMINAL_TOKEN_SECONDS` (60 с).
+- Тикет — access-JWT со `scope: terminal`, живёт `TERMINAL_TOKEN_SECONDS` (60 с)
+  и передаётся только в httpOnly-cookie `securelab_terminal` с путём
+  `/ws/terminal`; в URL токен не попадает. На обычных API-эндпоинтах такой
+  токен отклоняется.
 - `cols`/`rows` — размер xterm.js; backend выставляет их PTY через `exec_resize`,
   а при изменении окна браузер присылает управляющий кадр с новым размером.
 - Тикет выдаётся только при запущенной песочнице.
 - Origin проверяется по списку `CORS_ORIGINS`.
 - Сообщения — UTF-8 текст; ввод пользователя уходит в stdin bash, вывод возвращается в xterm.js.
-- Nginx проксирует `/ws/` с заголовками `Upgrade`/`Connection`.
+- Nginx проксирует `/ws/` с заголовками `Upgrade`/`Connection` и не пишет
+  access-лог для этого location.
 
 Пример проверки через `curl` (cookie-jar):
 
 ```bash
-# Логин: сервер устанавливает httpOnly-cookie.
+# Логин: сервер устанавливает httpOnly-cookie. Подставьте данные из .env.
 curl -s -c cookies.txt -X POST http://localhost:8080/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@securelab.local","password":"Admin12345"}'
+  -d '{"email":"<ADMIN_EMAIL>","password":"<ADMIN_PASSWORD>"}'
 
 # Дальше cookie отправляется автоматически.
 curl -s -b cookies.txt -X POST http://localhost:8080/api/sandbox/start
@@ -396,10 +407,13 @@ flask --app wsgi:app run --debug
 что-то на PostgreSQL, проще запустить БД из compose и опубликовать порт
 `5432` в `docker-compose.yml`.
 
-Для работы песочницы нужен запущенный Docker daemon и собранный образ:
+Для работы песочницы нужен запущенный Docker daemon и собранные образы:
 
 ```bash
+sh ./sandbox/build.sh
+# или вручную:
 docker build -t securelab/sandbox:latest ./sandbox
+docker build -f ./sandbox/Dockerfile.target -t securelab/target:latest ./sandbox
 ```
 
 Если Docker недоступен, API песочницы вернёт `503 sandbox_unavailable`,
@@ -434,16 +448,20 @@ pytest
 | Переменная | По умолчанию | Назначение |
 | --- | --- | --- |
 | `DATABASE_URL` | `sqlite:///securelab.db` | Строка подключения SQLAlchemy |
-| `SECRET_KEY` | dev-значение | Секрет Flask |
-| `JWT_SECRET_KEY` | = `SECRET_KEY` | Подпись JWT |
+| `ALLOW_INSECURE_DEFAULTS` | `false` | Разрешает запуск с dev-секретами только для локальной разработки |
+| `SECRET_KEY` | — | Секрет Flask; dev-значение запрещено без `ALLOW_INSECURE_DEFAULTS=true` |
+| `JWT_SECRET_KEY` | — | Подпись JWT; dev-значение запрещено без `ALLOW_INSECURE_DEFAULTS=true` |
 | `JWT_ACCESS_TOKEN_MINUTES` | `15` | Время жизни access-токена |
 | `JWT_REFRESH_TOKEN_DAYS` | `7` | Время жизни refresh-токена |
 | `JWT_COOKIE_SECURE` | `false` | `true` только при работе по HTTPS |
 | `JWT_COOKIE_SAMESITE` | `Lax` | SameSite для auth-cookie |
 | `CORS_ORIGINS` | localhost/127.0.0.1:5173 и :8080 | Разрешённые Origin (в т.ч. для WebSocket) |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | — | Первый администратор при `init-db` |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | — | Первый администратор при `init-db`; `Admin12345` запрещён без dev-флага |
+| `AUTO_CREATE_DB` | `true` | Автосоздание схемы БД при старте |
+| `AVATAR_MAX_BYTES` | `4194304` | Максимальный размер аватара (Nginx пропускает до `5m`) |
 | `APP_PORT` | `8080` | Внешний порт Nginx |
 | `SANDBOX_IMAGE` | `securelab/sandbox:latest` | Образ песочницы |
+| `TARGET_IMAGE` | `securelab/target:latest` | Образ учебного узла-цели |
 | `SANDBOX_MEMORY_LIMIT` | `256m` | Лимит памяти контейнера студента |
 | `SANDBOX_CPU_LIMIT` | `0.5` | Лимит CPU (в ядрах) |
 | `TERMINAL_TOKEN_SECONDS` | `60` | Время жизни тикета терминала |
@@ -451,7 +469,7 @@ pytest
 | `SANDBOX_JANITOR_INTERVAL_SECONDS` | `60` | Период фоновой проверки |
 | `SANDBOX_JANITOR_ENABLED` | `true` | Включение фонового janitor-а |
 | `GUNICORN_WORKERS` | `2` | Число процессов Gunicorn |
-| `GUNICORN_THREADS` | `8` | Число потоков на процесс (нужно для WebSocket) |
+| `GUNICORN_THREADS` | `64` | Число потоков на процесс (нужно для WebSocket) |
 | `VITE_API_BASE_URL` | `/api` | База API для фронтенда (build arg) |
 
 ## Роли
@@ -477,7 +495,9 @@ docker compose exec backend flask --app wsgi:app create-admin
 Фоновый поток (по одному на Gunicorn worker, с PostgreSQL advisory lock)
 раз в `SANDBOX_JANITOR_INTERVAL_SECONDS` находит сессии без активности дольше
 `SANDBOX_IDLE_TIMEOUT_SECONDS` и удаляет контейнеры и сеть пользователя.
-Те же действия доступны админу в разделе **Песочницы**.
+Запуск, остановка и очистка одного пользователя сериализуются per-user
+блокировкой (advisory lock в PostgreSQL); при занятости API возвращает
+`409 sandbox_busy`. Те же действия доступны админу в разделе **Песочницы**.
 
 ## Обслуживание
 
