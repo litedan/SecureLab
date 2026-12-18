@@ -1,3 +1,4 @@
+import Theory from '../components/Theory.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, getApiErrorMessage } from '../api/client.js'
@@ -283,6 +284,7 @@ export default function TaskPage() {
             <header className="panel__header">
               <div>
                 <h2>Песочница и терминал</h2>
+                <Theory key={slug} scenario={scenario} running={isRunning} />
               </div>
               <span className={`tag ${status.className}`}>
                 <span className="status-dot" />
