@@ -8,7 +8,6 @@ import UserAvatar from '../components/UserAvatar.jsx'
 import {
   ArrowRightIcon,
   CameraIcon,
-  CheckIcon,
   ClockIcon,
   LayersIcon,
   LockIcon,
@@ -389,11 +388,6 @@ export default function ProfilePage() {
             <em className="stat-card__hint">учебных сценариев</em>
           </article>
           <article className="stat-card">
-            <span className="stat-card__label">Баллы</span>
-            <strong className="stat-card__value">{loading ? '…' : stats?.points ?? 0}</strong>
-            <em className="stat-card__hint">из {stats?.max_points ?? 0} возможных</em>
-          </article>
-          <article className="stat-card">
             <span className="stat-card__label">Попытки</span>
             <strong className="stat-card__value">{loading ? '…' : stats?.total_attempts ?? 0}</strong>
             <em className="stat-card__hint">
@@ -629,9 +623,6 @@ export default function ProfilePage() {
                       <div className="profile-progress__body">
                         <div className="profile-progress__title">
                           <Link to={`/tasks/${scenario.slug}`}>{scenario.title}</Link>
-                          <span>
-                            {scenario.best_score} / {scenario.points}
-                          </span>
                         </div>
                         <div className="profile-progress__bar">
                           <span style={{ width: `${filled}%` }} />
@@ -642,9 +633,7 @@ export default function ProfilePage() {
                         </em>
                       </div>
                       {scenario.solved ? (
-                        <span className="tag tag--success">
-                          <CheckIcon /> Решено
-                        </span>
+                        <span className="status-text status-text--success">Решено</span>
                       ) : (
                         <Link className="btn btn--ghost btn--small" to={`/tasks/${scenario.slug}`}>
                           {scenario.attempts ? 'Продолжить' : 'Начать'}
@@ -728,11 +717,13 @@ export default function ProfilePage() {
                         <em>{formatDateTime(submission.created_at)}</em>
                       </div>
                       <span
-                        className={`tag ${
-                          submission.passed ? 'tag--success' : 'tag--danger'
+                        className={`status-text ${
+                          submission.passed
+                            ? 'status-text--success'
+                            : 'status-text--muted'
                         }`}
                       >
-                        {submission.passed ? 'PASS' : 'FAIL'} · {submission.score}
+                        {submission.passed ? 'Решено' : 'Не решено'}
                       </span>
                     </li>
                   ))}

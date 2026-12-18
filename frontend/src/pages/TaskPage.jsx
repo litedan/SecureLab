@@ -9,13 +9,10 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   CheckIcon,
-  ClockIcon,
-  FlagIcon,
   PlayIcon,
   RefreshIcon,
   ShieldIcon,
   StopIcon,
-  TargetIcon,
   TerminalIcon,
 } from '../components/icons.jsx'
 
@@ -24,6 +21,17 @@ const sandboxStatusMap = {
   stopped: { label: 'остановлена', className: 'tag--muted' },
   running: { label: 'запущена', className: 'tag--success' },
   unavailable: { label: 'Docker недоступен', className: 'tag--danger' },
+}
+
+function difficultyTone(value) {
+  const normalized = (value || '').toLowerCase()
+  if (normalized.includes('начал') || normalized.includes('легк')) {
+    return 'task-difficulty--easy'
+  }
+  if (normalized.includes('средн')) {
+    return 'task-difficulty--medium'
+  }
+  return 'task-difficulty--hard'
 }
 
 function SandboxHint({ slug }) {
@@ -115,6 +123,7 @@ export default function TaskPage() {
   const [loadError, setLoadError] = useState('')
   const [action, setAction] = useState(null)
   const [actionError, setActionError] = useState('')
+  const [activeTab, setActiveTab] = useState('description')
   const [result, setResult] = useState(null)
   const [terminalKey, setTerminalKey] = useState(0)
 
@@ -128,7 +137,8 @@ export default function TaskPage() {
           api.get('/sandbox'),
         ])
         if (!active) return
-        setScenario(scenarioResponse.data.scenario)
+        const loadedScenario = scenarioResponse.data.scenario
+        setScenario(loadedScenario)
         setSandbox(sandboxResponse.data.sandbox)
       } catch (error) {
         if (active) {
@@ -151,6 +161,7 @@ export default function TaskPage() {
     try {
       const { data } = await api.post('/sandbox/start')
       setSandbox(data.sandbox)
+      setResult(null)
       setTerminalKey((value) => value + 1)
     } catch (error) {
       setActionError(getApiErrorMessage(error, 'Не удалось запустить песочницу.'))
@@ -165,6 +176,7 @@ export default function TaskPage() {
     try {
       await api.post('/sandbox/stop')
       setSandbox({ status: 'stopped' })
+      setResult(null)
     } catch (error) {
       setActionError(getApiErrorMessage(error, 'Не удалось остановить песочницу.'))
     } finally {
@@ -225,64 +237,118 @@ export default function TaskPage() {
           </Link>
         </nav>
 
-        <section className="task-hero">
-          <div className="task-hero__text">
-            <h1>{scenario.title}</h1>
-            <p>{scenario.summary}</p>
-            <ul className="task-meta">
-              <li>
-                <FlagIcon /> {scenario.difficulty}
-              </li>
-              <li>
-                <ClockIcon /> {scenario.estimated_minutes} мин
-              </li>
-              <li>
-                <ShieldIcon /> {scenario.points} баллов
-              </li>
-              <li>
-                <TerminalIcon /> {scenario.target_host}
-              </li>
-            </ul>
-          </div>
-
-          <div className={`task-score ${scenario.solved ? 'task-score--done' : ''}`}>
-            <span className="task-score__state">
-              {scenario.solved ? (
-                <>
-                  <CheckIcon /> Выполнено
-                </>
-              ) : (
-                'Не выполнено'
-              )}
-            </span>
-            <div className="task-score__row">
-              <span>Лучший результат</span>
-              <strong>
-                {scenario.best_score} / {scenario.points}
-              </strong>
-            </div>
-            <div className="task-score__row">
-              <span>Попыток</span>
-              <strong>{scenario.attempts}</strong>
-            </div>
-          </div>
-        </section>
-
         <div className="task-grid">
           <section className="panel task-grid__brief">
-            <header className="panel__header">
-              <div>
-                <h2>Что нужно сделать</h2>
-              </div>
-            </header>
+            <div className="task-tabs" role="tablist" aria-label="Задание">
+              <button
+                type="button"
+                role="tab"
+                id="task-tab-description"
+                aria-selected={activeTab === 'description'}
+                aria-controls="task-panel-description"
+                className={`task-tab ${
+                  activeTab === 'description' ? 'task-tab--active' : ''
+                }`}
+                onClick={() => setActiveTab('description')}
+              >
+                Описание
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="task-tab-results"
+                aria-selected={activeTab === 'results'}
+                aria-controls="task-panel-results"
+                className={`task-tab ${activeTab === 'results' ? 'task-tab--active' : ''}`}
+                onClick={() => setActiveTab('results')}
+              >
+                Мои результаты
+              </button>
+            </div>
 
-            <TaskDescription text={scenario.description} />
+            {activeTab === 'description' ? (
+              <div
+                className="task-brief"
+                id="task-panel-description"
+                role="tabpanel"
+                aria-labelledby="task-tab-description"
+              >
+                <h1>{scenario.title}</h1>
+                <span className={`task-difficulty ${difficultyTone(scenario.difficulty)}`}>
+                  {scenario.difficulty}
+                </span>
+                <p className="task-brief__summary">{scenario.summary}</p>
+                <TaskDescription text={scenario.description} />
+              </div>
+            ) : (
+              <div
+                className="task-results"
+                id="task-panel-results"
+                role="tabpanel"
+                aria-labelledby="task-tab-results"
+              >
+                <span
+                  className={`task-results__state ${
+                    scenario.solved ? 'task-results__state--done' : ''
+                  }`}
+                >
+                  {scenario.solved ? (
+                    <>
+                      <CheckIcon /> Решено
+                    </>
+                  ) : (
+                    'Не решено'
+                  )}
+                </span>
+
+                <dl className="details-list task-results__list">
+                  <div>
+                    <dt>Попыток</dt>
+                    <dd>{scenario.attempts}</dd>
+                  </div>
+                </dl>
+
+                {scenario.submissions.length > 0 ? (
+                  <div className="attempts">
+                    <span className="attempts__title">Последние попытки</span>
+                    <ul className="attempts__list">
+                      {scenario.submissions.map((submission) => (
+                        <li key={submission.id}>
+                          <span
+                            className={`attempts__marker ${
+                              submission.passed ? 'attempts__marker--pass' : ''
+                            }`}
+                          >
+                            {submission.passed ? <CheckIcon /> : '×'}
+                          </span>
+                          <span>{formatDateTime(submission.created_at)}</span>
+                          <span
+                            className={`status-text ${
+                              submission.passed
+                                ? 'status-text--success'
+                                : 'status-text--muted'
+                            }`}
+                          >
+                            {submission.passed ? 'Решено' : 'Не решено'}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <p className="task-results__empty">Попыток пока нет.</p>
+                )}
+              </div>
+            )}
           </section>
 
           <section className="panel task-grid__sandbox" id="sandbox">
             <header className="panel__header">
               <div>
-                <h2>Песочница и терминал</h2>
+                <h2>Терминал</h2>
+                <p className="panel__subtitle task-sandbox__target">
+                  Цель: <code>{sandbox.target_host || scenario.target_host}</code>
+                </p>
               </div>
               <span className={`tag ${status.className}`}>
                 <span className="status-dot" />
@@ -302,6 +368,15 @@ export default function TaskPage() {
                   <button
                     type="button"
                     className="btn btn--primary"
+                    onClick={checkTask}
+                    disabled={busy}
+                  >
+                    <ShieldIcon />
+                    {action === 'check' ? 'Проверяем…' : 'Проверить'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
                     onClick={startSandbox}
                     disabled={busy}
                   >
@@ -336,13 +411,6 @@ export default function TaskPage() {
 
             {isRunning ? (
               <>
-                <div className="sandbox-target">
-                  <TargetIcon />
-                  <span>
-                    Цель: <code>{sandbox.target_host || scenario.target_host}</code>
-                  </span>
-                </div>
-
                 <TerminalPanel key={terminalKey} />
 
                 <p className="panel__hint">
@@ -376,75 +444,41 @@ export default function TaskPage() {
                 </div>
               </div>
             )}
-          </section>
 
-          <section className="panel task-grid__check">
-            <header className="panel__header">
-              <div>
-                <h2>Результат</h2>
+            <div className="task-result">
+              <div className="task-result__head">
+                <span className="task-result__title">Результат последней проверки</span>
               </div>
-              <button
-                type="button"
-                className="btn btn--primary"
-                onClick={checkTask}
-                disabled={!isRunning || busy}
-              >
-                <ShieldIcon />
-                {action === 'check' ? 'Проверяем…' : 'Проверить задание'}
-              </button>
-            </header>
 
-            <p className="task-check__description">
-              Проверка читает файл ответа внутри контейнера.
-            </p>
-
-            {!isRunning ? (
-              <div className="task-check__empty">
-                <TerminalIcon />
-                <span>Сначала запустите песочницу.</span>
-              </div>
-            ) : null}
-
-            {result ? (
-              <div className={`check-result ${result.passed ? 'check-result--passed' : 'check-result--failed'}`}>
-                <div className="check-result__header">
-                  <span className="check-result__icon">
-                    {result.passed ? <CheckIcon /> : <AlertIcon />}
-                  </span>
-                  <div>
-                    <strong>{result.passed ? 'Задание выполнено' : 'Пока не получилось'}</strong>
-                    <em>
-                      {result.score} / {scenario.points} баллов
-                    </em>
+              {result ? (
+                <div
+                  className={`check-result ${
+                    result.passed ? 'check-result--passed' : 'check-result--failed'
+                  }`}
+                >
+                  <div className="check-result__header">
+                    <span className="check-result__icon">
+                      {result.passed ? <CheckIcon /> : <AlertIcon />}
+                    </span>
+                    <div>
+                      <strong>{result.passed ? 'Решено' : 'Не решено'}</strong>
+                    </div>
                   </div>
-                  <span className={`tag ${result.passed ? 'tag--success' : 'tag--danger'}`}>
-                    {result.passed ? 'PASS' : 'FAIL'}
+                  <pre className="check-result__output">
+                    {result.output || 'Проверка не вернула вывода.'}
+                  </pre>
+                </div>
+              ) : (
+                <div className="task-check__empty">
+                  <TerminalIcon />
+                  <span>
+                    {isRunning
+                      ? 'Нажмите «Проверить», чтобы запустить проверочный скрипт.'
+                      : 'Сначала запустите песочницу.'}
                   </span>
                 </div>
-                <pre className="check-result__output">{result.output}</pre>
-              </div>
-            ) : null}
-
-            {scenario.submissions.length > 0 ? (
-              <div className="attempts">
-                <span className="attempts__title">Последние попытки</span>
-                <ul className="attempts__list">
-                  {scenario.submissions.map((submission) => (
-                    <li key={submission.id}>
-                      <span
-                        className={`attempts__marker ${
-                          submission.passed ? 'attempts__marker--pass' : ''
-                        }`}
-                      >
-                        {submission.passed ? <CheckIcon /> : '×'}
-                      </span>
-                      <span>{formatDateTime(submission.created_at)}</span>
-                      <strong>{submission.score} баллов</strong>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
+              )}
+            </div>
 
             {scenario.solved ? (
               <Link className="task-check__next" to="/tasks">

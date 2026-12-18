@@ -1,67 +1,21 @@
 import { Link } from 'react-router-dom'
 import AppHeader from '../components/AppHeader.jsx'
-import NetworkBackdrop from '../components/NetworkBackdrop.jsx'
-import TypewriterText from '../components/TypewriterText.jsx'
-import {
-  ArrowRightIcon,
-  CheckIcon,
-  ScanIcon,
-  ShieldIcon,
-  TargetIcon,
-  TerminalIcon,
-} from '../components/icons.jsx'
-
-const HERO_SEGMENTS = [
-  { text: 'Осваивайте ' },
-  { text: 'сетевую безопасность', className: 'text-gradient' },
-  { text: ' на практике' },
-]
-
-const HERO_CARDS = [
-  {
-    index: '01',
-    icon: ScanIcon,
-    title: 'Сетевой разведчик',
-    text: 'Сканирование портов, версии сервисов и скрытые директории на учебном узле.',
-    action: 'К заданиям',
-    to: '/tasks',
-  },
-  {
-    index: '02',
-    icon: TerminalIcon,
-    title: 'Песочница',
-    text: 'Настоящий терминал и узел target в изолированной Docker-сети без выхода в интернет.',
-    action: 'Запустить',
-    to: '/tasks',
-  },
-  {
-    index: '03',
-    icon: TargetIcon,
-    title: 'Прогресс',
-    text: 'Баллы, история попыток и статистика по каждому сценарию в личном кабинете.',
-    action: 'В кабинет',
-    to: '/profile',
-  },
-]
+import { ArrowRightIcon } from '../components/icons.jsx'
 
 const features = [
   {
-    icon: ShieldIcon,
     title: 'Изолированная песочница',
     text: 'Отдельная Docker-сеть без выхода в интернет. Экспериментируйте без риска для реальной инфраструктуры.',
   },
   {
-    icon: TerminalIcon,
     title: 'Терминал в браузере',
     text: 'Настоящий bash через xterm.js и WebSocket. nmap, curl и nc — как на учебном стенде.',
   },
   {
-    icon: CheckIcon,
     title: 'Автопроверка заданий',
     text: 'Bash-скрипт внутри контейнера сверяет ответ и сохраняет результат в базе.',
   },
   {
-    icon: TargetIcon,
     title: 'Четыре сценария',
     text: 'Сканирование портов, HTTP-заголовки, скрытые пути и баннеры сервисов — от простого к сложному.',
   },
@@ -90,52 +44,20 @@ export default function HomePage() {
     <div className="dashboard home-page">
       <AppHeader />
 
-      <section className="home-hero-full">
-        <NetworkBackdrop />
-
-        <div className="home-hero-full__inner">
-          <h1 className="home-hero-full__title" aria-label="SecureLab">
-            <span className="home-hero-full__secure">SECURE</span>
-            <span className="home-hero-full__lab text-gradient">LAB</span>
-          </h1>
-
-          <p
-            className="home-hero-full__typed"
-            aria-label="Осваивайте сетевую безопасность на практике"
-          >
-            <TypewriterText segments={HERO_SEGMENTS} />
+      <main className="dashboard__main home-content">
+        <section className="home-hero">
+          <h1 className="home-hero__title">Практика сетевой безопасности</h1>
+          <p className="home-hero__lead">
+            SecureLab — задания с реальным терминалом в изолированной песочнице:
+            сканирование, HTTP-заголовки, скрытые пути и баннеры сервисов.
           </p>
-
-          <div className="home-hero-full__actions">
+          <div className="home-hero__actions">
             <Link className="btn btn--primary btn--large" to="/tasks">
               Перейти к заданиям <ArrowRightIcon />
             </Link>
-            <Link className="btn btn--ghost btn--large" to="/profile">
-              Личный кабинет
-            </Link>
           </div>
-        </div>
+        </section>
 
-        <div className="home-hero-full__cards">
-          {HERO_CARDS.map(({ index, icon: Icon, title, text, action, to }) => (
-            <Link className="hero-glass-card" to={to} key={title}>
-              <span className="hero-glass-card__top">
-                <span className="hero-glass-card__icon">
-                  <Icon />
-                </span>
-                <span className="hero-glass-card__index">{index}</span>
-              </span>
-              <h2>{title}</h2>
-              <p>{text}</p>
-              <span className="hero-glass-card__action">
-                {action} <ArrowRightIcon />
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <main className="dashboard__main home-content">
         <section className="home-section">
           <header className="home-section__header">
             <h2>Всё для практики — в одном месте</h2>
@@ -146,11 +68,8 @@ export default function HomePage() {
           </header>
 
           <div className="feature-grid">
-            {features.map(({ icon: Icon, title, text }) => (
+            {features.map(({ title, text }) => (
               <article className="feature-card" key={title}>
-                <span className="feature-card__icon">
-                  <Icon />
-                </span>
                 <h3>{title}</h3>
                 <p>{text}</p>
               </article>
@@ -178,16 +97,13 @@ export default function HomePage() {
           <div>
             <h2>Готовы открыть первое задание?</h2>
             <p>
-              Все сценарии доступны сразу. Прогресс, баллы и история попыток
+              Все сценарии доступны сразу. Прогресс и история попыток
               сохраняются в личном кабинете.
             </p>
           </div>
           <div className="home-cta__actions">
             <Link className="btn btn--primary btn--large" to="/tasks">
               Список заданий <ArrowRightIcon />
-            </Link>
-            <Link className="btn btn--ghost btn--large" to="/profile">
-              Мой прогресс
             </Link>
           </div>
         </section>
