@@ -747,12 +747,28 @@ a.topbar__nav-item:hover {
   outline-offset: 2px;
 }
 
-.task-brief h1 {
-  margin: 0 0 12px;
+.task-brief__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.task-brief__title {
+  min-width: 0;
+}
+
+.task-brief__head h1 {
+  margin: 0 0 10px;
   font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
+}
+
+.task-brief__head > .btn {
+  flex-shrink: 0;
 }
 
 .task-difficulty {

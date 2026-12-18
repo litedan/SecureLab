@@ -274,10 +274,17 @@ export default function TaskPage() {
                 role="tabpanel"
                 aria-labelledby="task-tab-description"
               >
-                <h1>{scenario.title}</h1>
-                <span className={`task-difficulty ${difficultyTone(scenario.difficulty)}`}>
-                  {scenario.difficulty}
-                </span>
+                <div className="task-brief__head">
+                  <div className="task-brief__title">
+                    <h1>{scenario.title}</h1>
+                    <span
+                      className={`task-difficulty ${difficultyTone(scenario.difficulty)}`}
+                    >
+                      {scenario.difficulty}
+                    </span>
+                  </div>
+                  <Theory key={slug} scenario={scenario} running={isRunning} />
+                </div>
                 <p className="task-brief__summary">{scenario.summary}</p>
                 <TaskDescription text={scenario.description} />
               </div>
@@ -350,7 +357,6 @@ export default function TaskPage() {
                 <p className="panel__subtitle task-sandbox__target">
                   Цель: <code>{sandbox.target_host || scenario.target_host}</code>
                 </p>
-                <Theory key={slug} scenario={scenario} running={isRunning} />
               </div>
               <span className={`tag ${status.className}`}>
                 <span className="status-dot" />

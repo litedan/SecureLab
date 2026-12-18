@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import './theory.css'
 
 const lessons = {
@@ -60,9 +60,6 @@ const lessons = {
 export default function Theory({ scenario, running }) {
   const ref = useRef(null)
   const lesson = lessons[scenario.slug]
-  useEffect(() => {
-    if (lesson && !running) ref.current.showModal()
-  }, [lesson]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!lesson) return null
   return <>
     <button className="btn btn--ghost" onClick={() => ref.current.showModal()}>Теория</button>
