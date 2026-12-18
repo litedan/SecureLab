@@ -1,3 +1,4 @@
+import Theory from '../components/Theory.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, getApiErrorMessage } from '../api/client.js'
@@ -349,6 +350,7 @@ export default function TaskPage() {
                 <p className="panel__subtitle task-sandbox__target">
                   Цель: <code>{sandbox.target_host || scenario.target_host}</code>
                 </p>
+                <Theory key={slug} scenario={scenario} running={isRunning} />
               </div>
               <span className={`tag ${status.className}`}>
                 <span className="status-dot" />
