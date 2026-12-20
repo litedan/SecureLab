@@ -5,11 +5,6 @@ import Brand from './Brand.jsx'
 import UserAvatar from './UserAvatar.jsx'
 import { LogOutIcon } from './icons.jsx'
 
-const roleLabels = {
-  student: 'Студент',
-  admin: 'Администратор',
-}
-
 const navItems = [
   { to: '/', label: 'Главная', end: true },
   { to: '/tasks', label: 'Задания' },
@@ -54,10 +49,6 @@ export default function AppHeader() {
             aria-label="Перейти в личный кабинет"
           >
             <UserAvatar user={user} className="avatar" />
-            <span className="topbar__identity-text">
-              <strong>{user.full_name || 'Студент'}</strong>
-              <em>{roleLabels[user.role] || user.role}</em>
-            </span>
           </Link>
           <button
             type="button"

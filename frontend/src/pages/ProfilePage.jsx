@@ -13,7 +13,6 @@ import {
   LockIcon,
   LogOutIcon,
   ShieldIcon,
-  TargetIcon,
   TrashIcon,
   UserIcon,
 } from '../components/icons.jsx'
@@ -683,12 +682,6 @@ export default function ProfilePage() {
                   </dd>
                 </div>
               </dl>
-              <div className="sandbox-target sandbox-target--compact">
-                <TargetIcon />
-                <span>
-                  Учебный узел: <code>{sandbox.target_host || 'target'}</code>
-                </span>
-              </div>
             </section>
 
             <section className="panel">

@@ -11,7 +11,8 @@ def test_list_scenarios(client, registered):
     scenarios = response.get_json()["scenarios"]
     slugs = {item["slug"] for item in scenarios}
     assert "port-scan" in slugs
-    assert len(scenarios) >= 4
+    assert "basic-firewall" in slugs
+    assert len(scenarios) == 5
     for scenario in scenarios:
         assert scenario["solved"] is False
         assert scenario["attempts"] == 0
@@ -35,6 +36,7 @@ def test_new_scenarios_have_check_scripts(client, registered):
     assert scripts["http-headers"].endswith("http_headers.sh")
     assert scripts["hidden-path"].endswith("hidden_path.sh")
     assert scripts["service-banners"].endswith("service_banners.sh")
+    assert scripts["basic-firewall"].endswith("firewall_rules.sh")
 
 
 def test_unknown_scenario_returns_404(client, registered):
