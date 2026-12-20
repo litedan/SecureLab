@@ -1,6 +1,6 @@
 import app.api.scenarios as scenarios_api
 from app.extensions import db
-from app.models import Submission
+from app.models import Scenario, Submission
 from app.services.sandbox import SandboxNotRunning
 
 
@@ -11,10 +11,39 @@ def test_list_scenarios(client, registered):
     scenarios = response.get_json()["scenarios"]
     slugs = {item["slug"] for item in scenarios}
     assert "port-scan" in slugs
-    assert len(scenarios) >= 4
+    assert "basic-firewall" in slugs
+    assert len(scenarios) == 5
     for scenario in scenarios:
         assert scenario["solved"] is False
         assert scenario["attempts"] == 0
+
+
+def test_seed_refreshes_legacy_description(app):
+    from app.seed import LEGACY_DESCRIPTIONS, PORT_SCAN_DESCRIPTION, seed_scenarios
+
+    with app.app_context():
+        scenario = Scenario.query.filter_by(slug="port-scan").one()
+        scenario.description = LEGACY_DESCRIPTIONS["port-scan"]
+        db.session.commit()
+
+        seed_scenarios()
+
+        refreshed = Scenario.query.filter_by(slug="port-scan").one()
+        assert refreshed.description == PORT_SCAN_DESCRIPTION
+
+
+def test_seed_keeps_custom_description(app):
+    from app.seed import seed_scenarios
+
+    with app.app_context():
+        scenario = Scenario.query.filter_by(slug="port-scan").one()
+        scenario.description = "Своё описание из админки"
+        db.session.commit()
+
+        seed_scenarios()
+
+        refreshed = Scenario.query.filter_by(slug="port-scan").one()
+        assert refreshed.description == "Своё описание из админки"
 
 
 def test_scenario_detail(client, registered):
@@ -35,6 +64,7 @@ def test_new_scenarios_have_check_scripts(client, registered):
     assert scripts["http-headers"].endswith("http_headers.sh")
     assert scripts["hidden-path"].endswith("hidden_path.sh")
     assert scripts["service-banners"].endswith("service_banners.sh")
+    assert scripts["basic-firewall"].endswith("firewall_rules.sh")
 
 
 def test_unknown_scenario_returns_404(client, registered):

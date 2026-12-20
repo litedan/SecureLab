@@ -63,6 +63,14 @@ function SandboxHint({ slug }) {
       </>
     )
   }
+  if (slug === 'basic-firewall') {
+    return (
+      <>
+        Запишите правила в <code>/home/student/firewall_rules.txt</code>.
+        Оставьте <code>8080</code>, закройте <code>2222</code> и <code>3306</code>.
+      </>
+    )
+  }
   return (
     <>
       Введите <code>nmap -sT target</code>, затем сохраните открытые порты
@@ -93,26 +101,37 @@ function renderInline(text) {
 }
 
 function TaskDescription({ text }) {
-  const lines = text.split('\n')
+  const parts = text.split(/```/g)
 
-  return (
-    <div className="task-instructions">
-      {lines.map((line, index) => {
-        if (!line.trim()) {
-          return <div className="task-instructions__spacer" key={index} />
-        }
-        const isHint = line.trim().startsWith('Подсказка')
-        return (
-          <p
-            className={isHint ? 'task-instructions__hint' : undefined}
-            key={index}
-          >
-            {renderInline(line)}
-          </p>
-        )
-      })}
-    </div>
-  )
+  return parts.map((part, index) => {
+    if (index % 2 === 1) {
+      const body = part.replace(/^\s*[a-z]*\n?/, '').replace(/\n$/, '')
+      return (
+        <pre className="task-code" key={index}>
+          <code>{body}</code>
+        </pre>
+      )
+    }
+
+    return (
+      <div className="task-instructions" key={index}>
+        {part.split('\n').map((line, lineIndex) => {
+          if (!line.trim()) {
+            return <div className="task-instructions__spacer" key={lineIndex} />
+          }
+          const isHint = line.trim().startsWith('Подсказка')
+          return (
+            <p
+              className={isHint ? 'task-instructions__hint' : undefined}
+              key={lineIndex}
+            >
+              {renderInline(line)}
+            </p>
+          )
+        })}
+      </div>
+    )
+  })
 }
 
 export default function TaskPage() {
