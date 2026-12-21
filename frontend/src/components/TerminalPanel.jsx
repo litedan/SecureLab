@@ -36,6 +36,18 @@ const statusLabels = {
   error: 'ошибка',
 }
 
+// В терминал может попасть скопированная со страницы HTML-разметка (например,
+// таблица результатов другого сервиса). Это не команда: не пропускаем такой
+// ввод в bash, чтобы он не засорял приглашение и не исполнялся как команда.
+const HTML_TAG_PATTERN =
+  /<\/?(?:section|table|thead|tbody|tr|th|td|div|span|html|body|script|style)\b[^>]*>/i
+
+function looksLikeHtmlFragment(text) {
+  if (!text || text.length < 120) return false
+  const tags = text.match(/<\/?[a-z][^>]*>/gi)
+  return Boolean(tags && tags.length >= 3 && HTML_TAG_PATTERN.test(text))
+}
+
 export default function TerminalPanel() {
   const viewportRef = useRef(null)
   const [status, setStatus] = useState('connecting')
@@ -64,6 +76,16 @@ export default function TerminalPanel() {
     const fitAddon = new FitAddon()
     term.loadAddon(fitAddon)
     term.open(viewportRef.current)
+
+    const container = viewportRef.current
+    const handlePaste = (event) => {
+      const text = event.clipboardData?.getData('text/plain') || ''
+      if (looksLikeHtmlFragment(text)) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+    }
+    container.addEventListener('paste', handlePaste, true)
 
     const fit = () => {
       try {
@@ -138,6 +160,7 @@ export default function TerminalPanel() {
         }
 
         term.onData((input) => {
+          if (looksLikeHtmlFragment(input)) return
           if (socket && socket.readyState === WebSocket.OPEN) {
             socket.send(input)
           }
@@ -161,6 +184,7 @@ export default function TerminalPanel() {
 
     return () => {
       disposed = true
+      if (container) container.removeEventListener('paste', handlePaste, true)
       if (observer) observer.disconnect()
       if (socket) {
         socket.onclose = null

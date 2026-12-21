@@ -378,25 +378,26 @@ export default function ProfilePage() {
           </div>
         ) : null}
 
-        <section className="stat-grid" aria-label="Моя статистика">
-          <article className="stat-card">
-            <span className="stat-card__label">Решено</span>
-            <strong className="stat-card__value">
-              {loading ? '…' : `${stats?.solved_scenarios ?? 0} / ${stats?.total_scenarios ?? 0}`}
-            </strong>
-            <em className="stat-card__hint">учебных сценариев</em>
-          </article>
-          <article className="stat-card">
-            <span className="stat-card__label">Попытки</span>
-            <strong className="stat-card__value">{loading ? '…' : stats?.total_attempts ?? 0}</strong>
-            <em className="stat-card__hint">
-              успешных: {stats?.passed_attempts ?? 0}
-            </em>
-          </article>
-          <article className="stat-card">
-            <span className="stat-card__label">Прогресс</span>
-            <strong className="stat-card__value">{loading ? '…' : `${progress}%`}</strong>
-            <em className="stat-card__hint">курс пройден</em>
+        <section className="profile-summary" aria-label="Моя статистика">
+          <article className="profile-summary__card">
+            <div className="profile-summary__metric">
+              <span className="profile-summary__label">Решено</span>
+              <strong className="profile-summary__value">
+                {loading
+                  ? '…'
+                  : `${stats?.solved_scenarios ?? 0} / ${stats?.total_scenarios ?? 0}`}
+              </strong>
+              <em className="profile-summary__hint">учебных сценариев</em>
+            </div>
+            <div className="profile-summary__metric">
+              <span className="profile-summary__label">Прогресс</span>
+              <strong className="profile-summary__value">
+                {loading ? '…' : `${progress}%`}
+              </strong>
+              <div className="profile-summary__bar" aria-hidden="true">
+                <span style={{ width: `${loading ? 0 : progress}%` }} />
+              </div>
+            </div>
           </article>
         </section>
 

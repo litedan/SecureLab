@@ -22,6 +22,7 @@ class Submission(db.Model):
     passed = db.Column(db.Boolean, nullable=False, default=False)
     score = db.Column(db.Integer, nullable=False, default=0)
     output = db.Column(db.Text, nullable=False, default="")
+    answer = db.Column(db.Text, nullable=False, default="")
     created_at = db.Column(
         db.DateTime(timezone=True),
         nullable=False,
@@ -36,5 +37,6 @@ class Submission(db.Model):
             "passed": self.passed,
             "score": self.score,
             "output": self.output,
+            "answer": self.answer or "",
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
