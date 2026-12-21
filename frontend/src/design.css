@@ -72,11 +72,24 @@ h1 {
   color: transparent;
 }
 
-/* ---------- Стеклянные карточки ---------- */
+/* ---------- Плоские панели ---------- */
 
 .panel,
 .stat-card,
-.task-row,
+.task-row {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-solid);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.task-row--solved {
+  border-color: rgba(61, 220, 151, 0.24);
+}
+
+/* Стеклянная карточка входа остаётся без изменений. */
 .auth-card {
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 16px;
@@ -102,6 +115,38 @@ h1 {
 
 .auth-card {
   padding: clamp(26px, 3vw, 32px);
+}
+
+/* ---------- Профиль: без синей обводки и свечения ---------- */
+
+.profile-hero {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-solid);
+  box-shadow: none;
+}
+
+.profile-avatar {
+  border-color: var(--border);
+  border-radius: 12px;
+  background: #1b1d24;
+  color: var(--text-soft);
+  box-shadow: none;
+}
+
+.profile-progress__icon {
+  border-color: var(--border);
+  background: transparent;
+}
+
+.profile-progress__bar span {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.profile-history__marker,
+.profile-history__marker--pass {
+  box-shadow: none;
 }
 
 /* ---------- Кнопки ---------- */
@@ -847,6 +892,167 @@ a.topbar__nav-item:hover {
   font-size: 12px;
 }
 
+.task-results__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.task-results__points {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.attempts__list--rows {
+  gap: 6px;
+}
+
+.attempts__list--rows li {
+  padding: 0;
+}
+
+.attempt-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.attempt-row:hover {
+  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.attempt-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.attempt-row__date {
+  flex: 1;
+  min-width: 0;
+}
+
+.attempt-row__score {
+  color: var(--text-soft);
+}
+
+.attempt-row > svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.attempt-row .status-text {
+  font-size: 11px;
+}
+
+.submission {
+  display: grid;
+  gap: 16px;
+}
+
+.submission__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.submission__back:hover {
+  color: var(--text);
+}
+
+.submission__back svg {
+  width: 14px;
+  height: 14px;
+}
+
+.submission__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.submission__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.submission__status svg {
+  width: 15px;
+  height: 15px;
+}
+
+.submission__status--pass {
+  color: var(--success);
+}
+
+.submission__score {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.submission__meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.submission__block {
+  display: grid;
+  gap: 8px;
+}
+
+.submission__title {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.submission__code,
+.submission__output {
+  max-height: 280px;
+  margin: 0;
+  padding: 12px 14px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(4, 4, 6, 0.72);
+  color: #c3c3cc;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .task-sandbox__target code {
   padding: 1px 5px;
   border-radius: 4px;
@@ -897,18 +1103,6 @@ a.topbar__nav-item:hover {
 .task-results .attempts__list .status-text {
   margin-left: auto;
   font-size: 11px;
-}
-
-/* Профиль: три карточки статистики */
-
-.profile-page .stat-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-@media (max-width: 860px) {
-  .profile-page .stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (min-width: 1024px) {

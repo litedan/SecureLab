@@ -8,6 +8,7 @@
 import logging
 import os
 import time
+from pathlib import PurePosixPath
 
 import docker
 from docker.errors import APIError, DockerException, ImageNotFound, NotFound
@@ -23,6 +24,23 @@ TARGET_ALIAS = "target"
 MANAGED_LABEL = "securelab.managed"
 OWNER_LABEL = "securelab.owner"
 ROLE_LABEL = "securelab.role"
+
+# Файлы, в которые студент записывает ответ. Путь нужен backend, чтобы сохранить
+# решение в историю попыток; проверочные скрипты используют те же файлы.
+ANSWER_FILES = {
+    "port_scan.sh": "/home/student/answer.txt",
+    "http_headers.sh": "/home/student/http_headers.txt",
+    "hidden_path.sh": "/home/student/hidden_path.txt",
+    "service_banners.sh": "/home/student/banners.txt",
+    "firewall_rules.sh": "/home/student/firewall_rules.txt",
+    "sqli_login.sh": "/home/student/sqli.txt",
+    "command_injection.sh": "/home/student/cmdinj.txt",
+    "web_bruteforce.sh": "/home/student/bruteforce.txt",
+    "idor_access.sh": "/home/student/idor.txt",
+    "cookie_tampering.sh": "/home/student/cookie.txt",
+}
+
+MAX_ANSWER_CHARS = 4000
 
 _client = None
 
@@ -371,6 +389,36 @@ def run_check(user_id: int, script_path: str) -> tuple[bool, str]:
         text = output.decode("utf-8", "replace")
 
     return result.exit_code == 0, text.strip()
+
+
+def answer_file_for(script_path: str) -> str | None:
+    """Возвращает путь к файлу ответа для проверочного скрипта."""
+    return ANSWER_FILES.get(PurePosixPath(script_path).name)
+
+
+def read_answer(user_id: int, script_path: str) -> str:
+    """Читает ответ студента из песочницы, не прерывая проверку при ошибке."""
+    path = answer_file_for(script_path)
+    if path is None:
+        return ""
+
+    try:
+        container = get_running_container(user_id)
+        result = container.exec_run(
+            cmd=["cat", path],
+            user="root",
+            demux=False,
+        )
+    except (SandboxError, APIError, DockerException):
+        logger.warning("Не удалось прочитать файл ответа %s", path, exc_info=True)
+        return ""
+
+    if result.exit_code != 0:
+        return ""
+
+    output = result.output or b""
+    text = output if isinstance(output, str) else output.decode("utf-8", "replace")
+    return text[:MAX_ANSWER_CHARS].strip()
 
 
 def resize_terminal(exec_id: str, cols: int, rows: int) -> None:

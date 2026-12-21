@@ -31,6 +31,22 @@ def _serialize_scenario(scenario: Scenario, user_id: int, with_history: bool = F
         if with_history
         else []
     )
+    last_submission = submissions[0] if submissions else None
+
+    # Решённая попытка должна оставаться доступной, даже если после неё было
+    # больше пяти неудачных: именно из неё вкладка «Мои результаты» показывает
+    # сохранённое решение.
+    if (
+        with_history
+        and best is not None
+        and best.passed
+        and all(item.id != best.id for item in submissions)
+    ):
+        submissions = sorted(
+            [best, *submissions],
+            key=lambda item: item.created_at,
+            reverse=True,
+        )
 
     data = scenario.to_dict()
     data.update(
@@ -38,7 +54,7 @@ def _serialize_scenario(scenario: Scenario, user_id: int, with_history: bool = F
             "solved": bool(best and best.passed),
             "best_score": best.score if best else 0,
             "attempts": attempts,
-            "last_submission": submissions[0].to_dict() if submissions else None,
+            "last_submission": last_submission.to_dict() if last_submission else None,
             "submissions": [item.to_dict() for item in submissions],
         }
     )
@@ -82,12 +98,14 @@ def check_scenario(slug: str):
     sessions.touch(user_id)
 
     output = (output or "")[:8000]
+    answer = sandbox_service.read_answer(user_id, scenario.check_script)
     submission = Submission(
         user_id=user_id,
         scenario_id=scenario.id,
         passed=passed,
         score=scenario.points if passed else 0,
         output=output,
+        answer=answer,
     )
     db.session.add(submission)
     db.session.commit()

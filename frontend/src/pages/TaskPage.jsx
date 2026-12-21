@@ -134,6 +134,46 @@ function TaskDescription({ text }) {
   })
 }
 
+function SubmissionDetail({ submission, maxScore, onBack }) {
+  const passed = submission.passed
+
+  return (
+    <div className="submission">
+      <button type="button" className="submission__back" onClick={onBack}>
+        <ArrowLeftIcon /> Список попыток
+      </button>
+
+      <div className="submission__head">
+        <span className={`submission__status ${passed ? 'submission__status--pass' : ''}`}>
+          {passed ? <CheckIcon /> : <AlertIcon />}
+          {passed ? 'Задание решено' : 'Задание не решено'}
+        </span>
+        <span className="submission__score">
+          {submission.score} / {maxScore} баллов
+        </span>
+      </div>
+
+      <p className="submission__meta">{formatDateTime(submission.created_at)}</p>
+
+      <section className="submission__block">
+        <h3 className="submission__title">{passed ? 'Решение' : 'Ваш ответ'}</h3>
+        <pre className="submission__code">
+          {submission.answer || 'Ответ не сохранён.'}
+        </pre>
+      </section>
+
+      <section className="submission__block">
+        <h3 className="submission__title">
+          {passed ? 'Протокол проверки' : 'Причина неудачи'}
+        </h3>
+        <pre className="submission__output">
+          {submission.output || 'Проверка не вернула вывода.'}
+        </pre>
+      </section>
+    </div>
+  )
+}
+
 export default function TaskPage() {
   const { slug } = useParams()
 
@@ -146,9 +186,11 @@ export default function TaskPage() {
   const [activeTab, setActiveTab] = useState('description')
   const [result, setResult] = useState(null)
   const [terminalKey, setTerminalKey] = useState(0)
+  const [activeSubmissionId, setActiveSubmissionId] = useState(null)
 
   useEffect(() => {
     let active = true
+    setActiveSubmissionId(null)
 
     async function load() {
       try {
@@ -211,6 +253,7 @@ export default function TaskPage() {
       const { data } = await api.post(`/scenarios/${slug}/check`)
       setResult(data)
       setScenario(data.scenario)
+      setActiveSubmissionId(null)
     } catch (error) {
       setActionError(getApiErrorMessage(error, 'Не удалось запустить проверку.'))
     } finally {
@@ -244,6 +287,10 @@ export default function TaskPage() {
   const isRunning = sandbox.status === 'running'
   const isUnavailable = sandbox.status === 'unavailable'
   const busy = Boolean(action)
+  const submissions = scenario.submissions || []
+  const activeSubmission = submissions.find(
+    (submission) => submission.id === activeSubmissionId,
+  )
 
   return (
     <div className="dashboard">
@@ -314,56 +361,91 @@ export default function TaskPage() {
                 role="tabpanel"
                 aria-labelledby="task-tab-results"
               >
-                <span
-                  className={`task-results__state ${
-                    scenario.solved ? 'task-results__state--done' : ''
-                  }`}
-                >
-                  {scenario.solved ? (
-                    <>
-                      <CheckIcon /> Решено
-                    </>
-                  ) : (
-                    'Не решено'
-                  )}
-                </span>
-
-                <dl className="details-list task-results__list">
-                  <div>
-                    <dt>Попыток</dt>
-                    <dd>{scenario.attempts}</dd>
-                  </div>
-                </dl>
-
-                {scenario.submissions.length > 0 ? (
-                  <div className="attempts">
-                    <span className="attempts__title">Последние попытки</span>
-                    <ul className="attempts__list">
-                      {scenario.submissions.map((submission) => (
-                        <li key={submission.id}>
-                          <span
-                            className={`attempts__marker ${
-                              submission.passed ? 'attempts__marker--pass' : ''
-                            }`}
-                          >
-                            {submission.passed ? <CheckIcon /> : '×'}
-                          </span>
-                          <span>{formatDateTime(submission.created_at)}</span>
-                          <span
-                            className={`status-text ${
-                              submission.passed
-                                ? 'status-text--success'
-                                : 'status-text--muted'
-                            }`}
-                          >
-                            {submission.passed ? 'Решено' : 'Не решено'}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                {activeSubmission ? (
+                  <SubmissionDetail
+                    submission={activeSubmission}
+                    maxScore={scenario.points}
+                    onBack={() => setActiveSubmissionId(null)}
+                  />
                 ) : (
-                  <p className="task-results__empty">Попыток пока нет.</p>
+                  <>
+                    <div className="task-results__head">
+                      <span
+                        className={`task-results__state ${
+                          scenario.solved ? 'task-results__state--done' : ''
+                        }`}
+                      >
+                        {scenario.solved ? (
+                          <>
+                            <CheckIcon /> Решено
+                          </>
+                        ) : (
+                          'Не решено'
+                        )}
+                      </span>
+                      <span className="task-results__points">
+                        {scenario.best_score} / {scenario.points} баллов
+                      </span>
+                    </div>
+
+                    <dl className="details-list task-results__list">
+                      <div>
+                        <dt>Попыток</dt>
+                        <dd>{scenario.attempts}</dd>
+                      </div>
+                      <div>
+                        <dt>Последняя проверка</dt>
+                        <dd>
+                          {submissions.length
+                            ? formatDateTime(submissions[0].created_at)
+                            : '—'}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    {submissions.length > 0 ? (
+                      <div className="attempts">
+                        <span className="attempts__title">Последние попытки</span>
+                        <ul className="attempts__list attempts__list--rows">
+                          {submissions.map((submission) => (
+                            <li key={submission.id}>
+                              <button
+                                type="button"
+                                className="attempt-row"
+                                onClick={() => setActiveSubmissionId(submission.id)}
+                              >
+                                <span
+                                  className={`attempts__marker ${
+                                    submission.passed ? 'attempts__marker--pass' : ''
+                                  }`}
+                                >
+                                  {submission.passed ? <CheckIcon /> : '×'}
+                                </span>
+                                <span className="attempt-row__date">
+                                  {formatDateTime(submission.created_at)}
+                                </span>
+                                <span className="attempt-row__score">
+                                  {submission.score} б.
+                                </span>
+                                <span
+                                  className={`status-text ${
+                                    submission.passed
+                                      ? 'status-text--success'
+                                      : 'status-text--muted'
+                                  }`}
+                                >
+                                  {submission.passed ? 'Решено' : 'Не решено'}
+                                </span>
+                                <ArrowRightIcon />
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : (
+                      <p className="task-results__empty">Попыток пока нет.</p>
+                    )}
+                  </>
                 )}
               </div>
             )}
