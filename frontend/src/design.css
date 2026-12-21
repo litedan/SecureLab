@@ -859,102 +859,95 @@ a.topbar__nav-item:hover {
   gap: 14px;
 }
 
-.task-results__state {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.task-results__state svg {
-  width: 14px;
-  height: 14px;
-}
-
-.task-results__state--done {
-  color: var(--accent-2);
-}
-
-.task-results__list {
-  margin-top: 0;
-}
-
-.task-results .attempts {
-  margin-top: 0;
-  padding-top: 14px;
-}
-
 .task-results__empty {
   margin: 0;
   color: var(--muted);
   font-size: 12px;
 }
 
-.task-results__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
+/* «Мои результаты»: таблица попыток */
 
-.task-results__points {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.attempts__list--rows {
-  gap: 6px;
-}
-
-.attempts__list--rows li {
-  padding: 0;
-}
-
-.attempt-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 9px 10px;
+.results-table-wrap {
+  overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: transparent;
+  background: var(--surface-solid);
+}
+
+.results-table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+
+.results-table th {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.results-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.results-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.results-table__row {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.results-table__row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.results-table__row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.results-status {
+  display: block;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.results-status--pass {
+  color: var(--success);
+}
+
+.results-date {
+  display: block;
+  margin-top: 3px;
   color: var(--muted);
   font-size: 11.5px;
-  text-align: left;
-  cursor: pointer;
 }
 
-.attempt-row:hover {
-  border-color: var(--border-strong);
-  background: rgba(255, 255, 255, 0.03);
-}
-
-.attempt-row:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.attempt-row__date {
-  flex: 1;
-  min-width: 0;
-}
-
-.attempt-row__score {
+.results-answer {
+  max-width: 280px;
+  overflow: hidden;
   color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.attempt-row > svg {
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-}
-
-.attempt-row .status-text {
-  font-size: 11px;
+.results-id {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  white-space: nowrap;
 }
 
 .submission {
@@ -1009,11 +1002,6 @@ a.topbar__nav-item:hover {
 
 .submission__status--pass {
   color: var(--success);
-}
-
-.submission__score {
-  color: var(--muted);
-  font-size: 12px;
 }
 
 .submission__meta {
@@ -1098,11 +1086,6 @@ a.topbar__nav-item:hover {
 
 .task-result .task-check__empty {
   margin-top: 10px;
-}
-
-.task-results .attempts__list .status-text {
-  margin-left: auto;
-  font-size: 11px;
 }
 
 @media (min-width: 1024px) {
