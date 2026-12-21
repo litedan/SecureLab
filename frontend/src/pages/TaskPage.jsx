@@ -71,6 +71,50 @@ function SandboxHint({ slug }) {
       </>
     )
   }
+  if (slug === 'sqli-login') {
+    return (
+      <>
+        Отправьте форму <code>POST http://target:8080/login</code> с инъекцией
+        в поле <code>username</code> и сохраните флаг в{' '}
+        <code>/home/student/sqli.txt</code>.
+      </>
+    )
+  }
+  if (slug === 'command-injection') {
+    return (
+      <>
+        Добавьте команду к параметру <code>host</code> маршрута{' '}
+        <code>/diag</code> и сохраните флаг в{' '}
+        <code>/home/student/cmdinj.txt</code>.
+      </>
+    )
+  }
+  if (slug === 'web-bruteforce') {
+    return (
+      <>
+        Переберите словарь <code>/opt/securelab/wordlists/passwords.txt</code>{' '}
+        через <code>POST /admin-login</code> и запишите найденный пароль в{' '}
+        <code>/home/student/bruteforce.txt</code>.
+      </>
+    )
+  }
+  if (slug === 'idor-access') {
+    return (
+      <>
+        Запросите <code>http://target:8080/api/profile?id=2</code> и сохраните
+        флаг в <code>/home/student/idor.txt</code>.
+      </>
+    )
+  }
+  if (slug === 'cookie-tampering') {
+    return (
+      <>
+        Откройте <code>http://target:8080/cabinet</code> с заголовком{' '}
+        <code>Cookie: role=admin</code> и сохраните флаг в{' '}
+        <code>/home/student/cookie.txt</code>.
+      </>
+    )
+  }
   return (
     <>
       Введите <code>nmap -sT target</code>, затем сохраните открытые порты

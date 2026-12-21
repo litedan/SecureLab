@@ -59,6 +59,40 @@ const TRAINING_BLOCKS = [
     index: '02',
     title: 'Сетевые атаки',
     subtitle: 'Red Team',
+    available: true,
+    goal: 'Разобраться, как устроены типовые web-атаки, и воспроизвести их в изолированной лаборатории.',
+    steps: [
+      {
+        title: 'SQL-инъекция: обход входа',
+        tool: 'curl',
+        summary: 'Обойдите проверку пароля через инъекцию в форме входа.',
+        slug: 'sqli-login',
+      },
+      {
+        title: 'Command Injection в диагностике',
+        tool: 'curl',
+        summary: 'Выполните свою команду через непроверенный параметр диагностики.',
+        slug: 'command-injection',
+      },
+      {
+        title: 'Подбор пароля веб-формы',
+        tool: 'curl + bash',
+        summary: 'Переберите учебный словарь и найдите пароль администратора.',
+        slug: 'web-bruteforce',
+      },
+      {
+        title: 'IDOR: чужой профиль по ID',
+        tool: 'curl',
+        summary: 'Прочитайте чужой профиль по прямому идентификатору.',
+        slug: 'idor-access',
+      },
+      {
+        title: 'Подмена cookie роли',
+        tool: 'curl',
+        summary: 'Подмените cookie с ролью и откройте админский раздел.',
+        slug: 'cookie-tampering',
+      },
+    ],
   },
   {
     id: 'web',
@@ -121,8 +155,8 @@ export default function TasksPage() {
           <div className="hero__text">
             <h1 className="tasks-hero__title">Четыре направления практики</h1>
             <p>
-              От разведки сети до защиты данных. Первый блок уже доступен —
-              начните с него, остальные появятся позже.
+              От разведки сети до защиты данных. Первые два блока уже доступны —
+              начните с разведки или переходите к сетевым атакам.
             </p>
           </div>
 
