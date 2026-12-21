@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import app.api.scenarios as scenarios_api
 from app.extensions import db
 from app.models import Scenario, Submission
@@ -12,7 +14,14 @@ def test_list_scenarios(client, registered):
     slugs = {item["slug"] for item in scenarios}
     assert "port-scan" in slugs
     assert "basic-firewall" in slugs
-    assert len(scenarios) == 5
+    assert {
+        "sqli-login",
+        "command-injection",
+        "web-bruteforce",
+        "idor-access",
+        "cookie-tampering",
+    } <= slugs
+    assert len(scenarios) == 10
     for scenario in scenarios:
         assert scenario["solved"] is False
         assert scenario["attempts"] == 0
@@ -65,6 +74,58 @@ def test_new_scenarios_have_check_scripts(client, registered):
     assert scripts["hidden-path"].endswith("hidden_path.sh")
     assert scripts["service-banners"].endswith("service_banners.sh")
     assert scripts["basic-firewall"].endswith("firewall_rules.sh")
+    assert scripts["sqli-login"].endswith("sqli_login.sh")
+    assert scripts["command-injection"].endswith("command_injection.sh")
+    assert scripts["web-bruteforce"].endswith("web_bruteforce.sh")
+    assert scripts["idor-access"].endswith("idor_access.sh")
+    assert scripts["cookie-tampering"].endswith("cookie_tampering.sh")
+
+
+def test_red_team_scenario_detail(client, registered):
+    response = client.get("/api/scenarios/sqli-login")
+
+    assert response.status_code == 200
+    body = response.get_json()["scenario"]
+    assert body["title"] == "SQL-инъекция: обход входа"
+    assert body["category"] == "Сетевые атаки"
+    assert body["target_host"] == "target"
+    assert "```sh" in body["description"]
+    assert body["submissions"] == []
+
+
+def test_seed_is_idempotent(app):
+    from app.seed import seed_scenarios
+
+    with app.app_context():
+        seed_scenarios()
+        seed_scenarios()
+
+        assert Scenario.query.count() == 10
+
+
+def test_red_team_checks_match_target():
+    repo_root = Path(__file__).resolve().parents[2]
+    target_source = (repo_root / "sandbox" / "target.py").read_text(encoding="utf-8")
+    expected = {
+        "sqli_login.sh": "SL{sqli_login_7b21}",
+        "command_injection.sh": "SL{command_injection_4d0c}",
+        "web_bruteforce.sh": "student2026",
+        "idor_access.sh": "SL{idor_access_2f9a}",
+        "cookie_tampering.sh": "SL{cookie_tampering_8c3e}",
+    }
+
+    for script, value in expected.items():
+        script_source = (repo_root / "sandbox" / "checks" / script).read_text(encoding="utf-8")
+        assert value in script_source
+        assert value in target_source
+
+    wordlist = (
+        (repo_root / "sandbox" / "wordlists" / "passwords.txt")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    )
+    assert "student2026" in wordlist
+    assert wordlist[0] != "student2026"
 
 
 def test_unknown_scenario_returns_404(client, registered):

@@ -4,4 +4,6 @@
 # шебанг "#!/bin/sh\r" ломает запуск (entrypoint not found).
 *.sh text eol=lf
 sandbox/bashrc text eol=lf
+sandbox/*.py text eol=lf
+sandbox/wordlists/*.txt text eol=lf
 .gitattributes text eol=lf
