@@ -127,12 +127,22 @@ function formatDateTime(value) {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat('ru-RU', {
-    day: '2-digit',
-    month: '2-digit',
+  const parts = new Intl.DateTimeFormat('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  }).format(date)
+  }).formatToParts(date)
+  const pick = (type) => parts.find((part) => part.type === type)?.value || ''
+  return `${pick('day')} ${pick('month')} ${pick('year')} в ${pick('hour')}:${pick('minute')}`
+}
+
+function answerPreview(answer) {
+  if (!answer) return '—'
+  const singleLine = answer.replace(/\s+/g, ' ').trim()
+  if (!singleLine) return '—'
+  return singleLine.length > 80 ? `${singleLine.slice(0, 80)}…` : singleLine
 }
 
 function renderInline(text) {
@@ -178,6 +188,43 @@ function TaskDescription({ text }) {
   })
 }
 
+function SubmissionDetail({ submission, onBack }) {
+  const passed = submission.passed
+
+  return (
+    <div className="submission">
+      <button type="button" className="submission__back" onClick={onBack}>
+        <ArrowLeftIcon /> Список попыток
+      </button>
+
+      <div className="submission__head">
+        <span className={`submission__status ${passed ? 'submission__status--pass' : ''}`}>
+          {passed ? <CheckIcon /> : <AlertIcon />}
+          {passed ? 'Решено верно' : 'Не верно'}
+        </span>
+      </div>
+
+      <p className="submission__meta">{formatDateTime(submission.created_at)}</p>
+
+      <section className="submission__block">
+        <h3 className="submission__title">{passed ? 'Решение' : 'Ваш ответ'}</h3>
+        <pre className="submission__code">
+          {submission.answer || 'Ответ не сохранён.'}
+        </pre>
+      </section>
+
+      <section className="submission__block">
+        <h3 className="submission__title">
+          {passed ? 'Протокол проверки' : 'Причина неудачи'}
+        </h3>
+        <pre className="submission__output">
+          {submission.output || 'Проверка не вернула вывода.'}
+        </pre>
+      </section>
+    </div>
+  )
+}
+
 export default function TaskPage() {
   const { slug } = useParams()
 
@@ -190,9 +237,11 @@ export default function TaskPage() {
   const [activeTab, setActiveTab] = useState('description')
   const [result, setResult] = useState(null)
   const [terminalKey, setTerminalKey] = useState(0)
+  const [activeSubmissionId, setActiveSubmissionId] = useState(null)
 
   useEffect(() => {
     let active = true
+    setActiveSubmissionId(null)
 
     async function load() {
       try {
@@ -255,6 +304,7 @@ export default function TaskPage() {
       const { data } = await api.post(`/scenarios/${slug}/check`)
       setResult(data)
       setScenario(data.scenario)
+      setActiveSubmissionId(null)
     } catch (error) {
       setActionError(getApiErrorMessage(error, 'Не удалось запустить проверку.'))
     } finally {
@@ -288,6 +338,10 @@ export default function TaskPage() {
   const isRunning = sandbox.status === 'running'
   const isUnavailable = sandbox.status === 'unavailable'
   const busy = Boolean(action)
+  const submissions = scenario.submissions || []
+  const activeSubmission = submissions.find(
+    (submission) => submission.id === activeSubmissionId,
+  )
 
   return (
     <div className="dashboard">
@@ -358,53 +412,56 @@ export default function TaskPage() {
                 role="tabpanel"
                 aria-labelledby="task-tab-results"
               >
-                <span
-                  className={`task-results__state ${
-                    scenario.solved ? 'task-results__state--done' : ''
-                  }`}
-                >
-                  {scenario.solved ? (
-                    <>
-                      <CheckIcon /> Решено
-                    </>
-                  ) : (
-                    'Не решено'
-                  )}
-                </span>
-
-                <dl className="details-list task-results__list">
-                  <div>
-                    <dt>Попыток</dt>
-                    <dd>{scenario.attempts}</dd>
-                  </div>
-                </dl>
-
-                {scenario.submissions.length > 0 ? (
-                  <div className="attempts">
-                    <span className="attempts__title">Последние попытки</span>
-                    <ul className="attempts__list">
-                      {scenario.submissions.map((submission) => (
-                        <li key={submission.id}>
-                          <span
-                            className={`attempts__marker ${
-                              submission.passed ? 'attempts__marker--pass' : ''
-                            }`}
+                {activeSubmission ? (
+                  <SubmissionDetail
+                    submission={activeSubmission}
+                    onBack={() => setActiveSubmissionId(null)}
+                  />
+                ) : submissions.length > 0 ? (
+                  <div className="results-table-wrap">
+                    <table className="results-table">
+                      <thead>
+                        <tr>
+                          <th>Статус</th>
+                          <th>Ответ</th>
+                          <th>Попытка</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {submissions.map((submission) => (
+                          <tr
+                            key={submission.id}
+                            className="results-table__row"
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => setActiveSubmissionId(submission.id)}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter' || event.key === ' ') {
+                                event.preventDefault()
+                                setActiveSubmissionId(submission.id)
+                              }
+                            }}
                           >
-                            {submission.passed ? <CheckIcon /> : '×'}
-                          </span>
-                          <span>{formatDateTime(submission.created_at)}</span>
-                          <span
-                            className={`status-text ${
-                              submission.passed
-                                ? 'status-text--success'
-                                : 'status-text--muted'
-                            }`}
-                          >
-                            {submission.passed ? 'Решено' : 'Не решено'}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
+                            <td>
+                              <span
+                                className={`results-status ${
+                                  submission.passed ? 'results-status--pass' : ''
+                                }`}
+                              >
+                                {submission.passed ? 'Решено верно' : 'Не верно'}
+                              </span>
+                              <span className="results-date">
+                                {formatDateTime(submission.created_at)}
+                              </span>
+                            </td>
+                            <td className="results-answer">
+                              {answerPreview(submission.answer)}
+                            </td>
+                            <td className="results-id">#{submission.id}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 ) : (
                   <p className="task-results__empty">Попыток пока нет.</p>
@@ -532,7 +589,7 @@ export default function TaskPage() {
                       {result.passed ? <CheckIcon /> : <AlertIcon />}
                     </span>
                     <div>
-                      <strong>{result.passed ? 'Решено' : 'Не решено'}</strong>
+                      <strong>{result.passed ? 'Решено верно' : 'Не верно'}</strong>
                     </div>
                   </div>
                   <pre className="check-result__output">

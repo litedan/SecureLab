@@ -144,6 +144,19 @@ def test_run_check_executes_script_as_root(app, monkeypatch):
     assert call["cmd"] == ["/bin/bash", "/opt/securelab/checks/port_scan.sh"]
 
 
+def test_read_answer_reads_student_file(app, monkeypatch):
+    fake = FakeClient()
+    monkeypatch.setattr(sandbox_service, "get_client", lambda: fake)
+
+    with app.app_context():
+        answer = sandbox_service.read_answer(1, "/opt/securelab/checks/port_scan.sh")
+
+    assert answer == "ok"
+    call = fake.containers.sandbox.exec_calls[0]
+    assert call["user"] == "root"
+    assert call["cmd"] == ["cat", "/home/student/answer.txt"]
+
+
 def test_sandbox_image_contains_no_answers_and_target_is_separate():
     dockerfile = (ROOT / "sandbox" / "Dockerfile").read_text(encoding="utf-8")
     target_dockerfile = (ROOT / "sandbox" / "Dockerfile.target").read_text(encoding="utf-8")

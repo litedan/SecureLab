@@ -1,6 +1,7 @@
 import os
 
 from flask import Flask
+from sqlalchemy import inspect, text
 
 from .api import api_bp
 from .api.admin import admin_bp
@@ -15,6 +16,26 @@ from .extensions import cors, db, jwt, sock
 from .jwt_callbacks import register_jwt_callbacks
 from .services.janitor import start_janitor
 from .ws.terminal import register_terminal_routes
+
+
+def _sync_schema() -> None:
+    """Добавляет новые колонки в уже существующую БД (MVP без Alembic).
+
+    db.create_all() создаёт только отсутствующие таблицы, поэтому новую
+    колонку submissions.answer приходится добавлять отдельно.
+    """
+    inspector = inspect(db.engine)
+    if "submissions" not in inspector.get_table_names():
+        return
+
+    columns = {column["name"] for column in inspector.get_columns("submissions")}
+    if "answer" in columns:
+        return
+
+    with db.engine.begin() as connection:
+        connection.execute(
+            text("ALTER TABLE submissions ADD COLUMN answer TEXT NOT NULL DEFAULT ''")
+        )
 
 
 def create_app(config_class=Config) -> Flask:
@@ -50,6 +71,7 @@ def create_app(config_class=Config) -> Flask:
     if app.config.get("AUTO_CREATE_DB"):
         with app.app_context():
             db.create_all()
+            _sync_schema()
 
     start_janitor(app)
 

@@ -3,7 +3,10 @@ from pathlib import Path
 import app.api.scenarios as scenarios_api
 from app.extensions import db
 from app.models import Scenario, Submission
+from app.services import sandbox as sandbox_service
 from app.services.sandbox import SandboxNotRunning
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_list_scenarios(client, registered):
@@ -156,6 +159,85 @@ def test_check_saves_passed_submission(client, registered, monkeypatch, app):
         submission = db.session.query(Submission).one()
         assert submission.passed is True
         assert submission.score == 100
+
+
+def test_check_saves_student_answer(client, registered, monkeypatch, app):
+    monkeypatch.setattr(
+        scenarios_api.sandbox_service,
+        "run_check",
+        lambda user_id, script: (True, "SUCCESS: открытые TCP-порты найдены верно"),
+    )
+    monkeypatch.setattr(
+        scenarios_api.sandbox_service,
+        "read_answer",
+        lambda user_id, script: "2222 8080 3306",
+    )
+
+    response = client.post("/api/scenarios/port-scan/check")
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["submission"]["answer"] == "2222 8080 3306"
+    assert body["scenario"]["submissions"][0]["answer"] == "2222 8080 3306"
+
+    with app.app_context():
+        submission = db.session.query(Submission).one()
+        assert submission.answer == "2222 8080 3306"
+
+
+def test_detail_keeps_solved_submission_in_history(client, registered, app):
+    from datetime import datetime, timedelta, timezone
+
+    user_id = registered["user"]["id"]
+    with app.app_context():
+        scenario = Scenario.query.filter_by(slug="port-scan").one()
+        now = datetime.now(timezone.utc)
+        db.session.add(
+            Submission(
+                user_id=user_id,
+                scenario_id=scenario.id,
+                passed=True,
+                score=100,
+                output="SUCCESS",
+                answer="2222 8080 3306",
+                created_at=now - timedelta(hours=2),
+            )
+        )
+        for index in range(6):
+            db.session.add(
+                Submission(
+                    user_id=user_id,
+                    scenario_id=scenario.id,
+                    passed=False,
+                    score=0,
+                    output="FAIL",
+                    created_at=now - timedelta(minutes=index),
+                )
+            )
+        db.session.commit()
+
+    body = client.get("/api/scenarios/port-scan").get_json()["scenario"]
+
+    assert body["solved"] is True
+    assert body["last_submission"]["passed"] is False
+    assert len(body["submissions"]) == 6
+    assert any(
+        item["passed"] and item["answer"] == "2222 8080 3306" for item in body["submissions"]
+    )
+
+
+def test_answer_files_match_check_scripts():
+    checks_dir = ROOT / "sandbox" / "checks"
+    scripts = {path.name for path in checks_dir.glob("*.sh")}
+
+    assert scripts <= set(sandbox_service.ANSWER_FILES)
+
+    for script_name, answer_file in sandbox_service.ANSWER_FILES.items():
+        script_path = checks_dir / script_name
+        if not script_path.exists():
+            # Скрипты блока Red Team появляются в отдельной ветке.
+            continue
+        assert answer_file in script_path.read_text(encoding="utf-8")
 
 
 def test_check_saves_failed_submission(client, registered, monkeypatch):
