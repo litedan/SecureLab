@@ -15,6 +15,7 @@ from .errors import register_error_handlers
 from .extensions import cors, db, jwt, sock
 from .jwt_callbacks import register_jwt_callbacks
 from .services.janitor import start_janitor
+from .services.metrics import start_collector
 from .ws.terminal import register_terminal_routes
 
 
@@ -74,5 +75,6 @@ def create_app(config_class=Config) -> Flask:
             _sync_schema()
 
     start_janitor(app)
+    start_collector(app)
 
     return app

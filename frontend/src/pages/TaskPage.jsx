@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api, getApiErrorMessage } from '../api/client.js'
 import AppHeader from '../components/AppHeader.jsx'
 import FullScreenLoader from '../components/FullScreenLoader.jsx'
+import LoadChart from '../components/LoadChart.jsx'
 import TerminalPanel from '../components/TerminalPanel.jsx'
 import {
   AlertIcon,
@@ -540,6 +541,8 @@ export default function TaskPage() {
             {isRunning ? (
               <>
                 <TerminalPanel key={terminalKey} />
+
+                {scenario.slug === 'web-bruteforce' ? <LoadChart slug={scenario.slug} /> : null}
 
                 <p className="panel__hint">
                   <TerminalIcon />

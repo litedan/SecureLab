@@ -1,10 +1,10 @@
 from datetime import timedelta
 
-from flask import Blueprint, current_app, jsonify
+from flask import Blueprint, current_app, jsonify, request
 from flask_jwt_extended import create_access_token, current_user, jwt_required
 
+from ..services import metrics, sessions
 from ..services import sandbox as sandbox_service
-from ..services import sessions
 
 sandbox_bp = Blueprint("sandbox", __name__)
 
@@ -22,6 +22,7 @@ def sandbox_start():
         status = sandbox_service.start_sandbox(current_user.id)
     except sandbox_service.SandboxBusy as exc:
         return jsonify(message=str(exc), code="sandbox_busy"), 409
+    metrics.clear(current_user.id)
     sessions.touch(
         current_user.id,
         sandbox_name=f"securelab-sandbox-{current_user.id}",
@@ -36,6 +37,7 @@ def sandbox_stop():
         sandbox_service.stop_sandbox(current_user.id)
     except sandbox_service.SandboxBusy as exc:
         return jsonify(message=str(exc), code="sandbox_busy"), 409
+    metrics.clear(current_user.id)
     sessions.mark_stopped(current_user.id)
     response = current_app.response_class(status=204)
     response.delete_cookie(
@@ -43,6 +45,17 @@ def sandbox_stop():
         path="/ws/terminal",
     )
     return response
+
+
+@sandbox_bp.get("/sandbox/metrics")
+@jwt_required()
+def sandbox_metrics():
+    user_id = current_user.id
+    slug = (request.args.get("slug") or "").strip() or None
+    return jsonify(
+        samples=metrics.get_samples(user_id),
+        events=metrics.get_check_events(user_id, slug),
+    )
 
 
 @sandbox_bp.post("/sandbox/terminal-token")

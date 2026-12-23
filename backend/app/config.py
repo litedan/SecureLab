@@ -113,6 +113,8 @@ class Config:
     SANDBOX_IDLE_TIMEOUT_SECONDS = int(os.getenv("SANDBOX_IDLE_TIMEOUT_SECONDS", "1800"))
     SANDBOX_JANITOR_INTERVAL_SECONDS = int(os.getenv("SANDBOX_JANITOR_INTERVAL_SECONDS", "60"))
     SANDBOX_JANITOR_ENABLED = _as_bool(os.getenv("SANDBOX_JANITOR_ENABLED"), True)
+    SANDBOX_METRICS_INTERVAL_SECONDS = float(os.getenv("SANDBOX_METRICS_INTERVAL_SECONDS", "2"))
+    SANDBOX_METRICS_ENABLED = _as_bool(os.getenv("SANDBOX_METRICS_ENABLED"), True)
 
     # Первый администратор, создаваемый командой `flask init-db`.
     ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "")

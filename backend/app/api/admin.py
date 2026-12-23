@@ -8,7 +8,7 @@ from sqlalchemy import func, or_
 
 from ..extensions import db
 from ..models import SandboxSession, Scenario, Submission, User
-from ..services import janitor, sessions
+from ..services import janitor, metrics, sessions
 from ..services import sandbox as sandbox_service
 from ..utils.decorators import role_required
 
@@ -433,6 +433,7 @@ def admin_stop_sandbox(user_id: int):
         sandbox_service.cleanup_user(user_id)
     except sandbox_service.SandboxBusy as exc:
         return _error(str(exc), "sandbox_busy", 409)
+    metrics.clear(user_id)
     sessions.mark_stopped(user_id)
     return "", 204
 
