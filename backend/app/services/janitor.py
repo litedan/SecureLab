@@ -10,8 +10,8 @@ from sqlalchemy import text
 
 from ..extensions import db
 from ..models import SandboxSession
+from . import metrics, sessions
 from . import sandbox as sandbox_service
-from . import sessions
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +77,7 @@ def cleanup_idle_sandboxes(*, force: bool = False) -> dict:
                 continue
 
             session.stopped_at = now
+            metrics.clear(session.user_id)
             cleaned.append(session.user_id)
 
         if cleaned:
